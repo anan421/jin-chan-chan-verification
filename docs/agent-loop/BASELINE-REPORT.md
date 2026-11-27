@@ -49,6 +49,19 @@
 
 - `locate_action` 对不含 `/` 的 ref（如 `gpt1:<标题>`）调 `season_id.strip()`，season_id 为 None 时抛 AttributeError，整个评分运行崩溃（exit 1、无报告）。已修：无 `/` 时 season_id 取 None。补 1 项负向测试（未匹配的历史 ref → FAIL/missing_ref、exit 0、有报告）。测试总数 23 项，全过。修复后真实开发集与留出集重跑结果不变（仍 100%），开发集报告与修复前字节一致。
 
+## M2 第一步：评分器度量修正（ewpr-scorer-v1.1）
+
+- 批准：Gu 2026-11-27 19:43 点选“先修评分器，再开 M2”，同时接受自洽性基线。本节只做评分器修正与重测基线，不加新案例、不碰 arena 数据、不开始 M2 第二步。
+- 缺陷（已验证）：`locate_arena` 只查 players / geo_nodes / rounds / forecasts 四个集合，从不查 `ungeolocated`（97 条记录）。阳性对照：alibaba-20gw 就在 arena-data.json 的 ungeolocated 里，裸查与 `ungeolocated:alibaba-20gw` 前缀查都返回 None。arena 落后的 5 条新条目在容量地图里都没有 location 字段，重建 arena 后会落进 ungeolocated，arena_node 案例照样判 FAIL；不改评分器，M1 建议的 FAIL→PASS 走不通。
+- 改动（`scripts/agent-loop/run_eval.py`，`EVALUATOR_VERSION` 升为 ewpr-scorer-v1.1）：`locate_arena` 搜索集合加 `ungeolocated`，裸查顺序排最后（已定位节点优先于未定位记录）；显式 ref `ungeolocated:<id>` 可用；arena_node 契约同步写进 docstring。按 RUNBOOK 第 6 节，改判定规则必须同步升版本号——已升，新旧版本对照见本节。
+- geo_nodes 决定：不改，只认复合 id `record_id#location`。证据：3 个 record_id 对应多个 geo 节点（alibaba-cube、runze-q3-2026-delivery、alibaba-cloud-9-country-expansion），裸 record_id 匹配会首个命中、可能错节点；5 条落后条目均无 location 字段，重建后进 ungeolocated，不走 geo_nodes；复合 id 是已有契约（EWPR-D-016 用 `geo_nodes:huawei-wuhu-3d-datacenter#安徽芜湖`）。
+- 测试：`python3 evals/world-model/tests/test_scorer.py`，29 项全过（23 + 6 新）。新项：ungeolocated 前缀查到、裸查到、查不到（FAIL/missing_ref）、错集合（`players:fake-unplaced` 查不到）、geo 复合 id 查到、geo 裸 record_id 查不到。fixture `tests/fixtures/snapshots/arena.json` 加 `fake-unplaced`（ungeolocated）与 `fake-plant-b#虚构地点B`（geo_nodes）。
+- 重测基线（新 run_id `b64265c49025…`）：开发集 70/70、留出集 30/30，仍 100.00% 自洽性基线，INVALID 0；逐例 verdict、每层与每覆盖类型结果与 M1 报告（run_id `9c5b2ba6928c…`）完全一致；与 M1 的 run_id 差别只来自评分器版本号（run_id 只含版本 + manifest + 快照哈希，manifest 与快照哈希均未变）。确定性：开发集两次跑报告字节一致（sha256 `fa67eebb9e76…`）、留出集两次跑字节一致（sha256 `c955ff97cfb5…`）。报告文件：`evals/world-model/reports/baseline-dev-b64265c4.json`、`baseline-holdout-b64265c4.json`。M1 的两份报告原样保留。
+- 重测方法（必须写清，因 live 快照已变）：重跑时 live 容量地图已是 124 条，M1 manifest 钉的 121 条哈希不符，评分器按规则拒绝评分（exit 3）。没有改 manifest 哈希。做法：按容量地图 11-27 run-log 逆向 121→124 的 5 处改动（删 enforcement 末 2 条、policy 末 1 条、revisions 末 1 条、bis-megaspeed-entity-list 的 detail 去掉 11-27 补记段与 sources 后 2 条、meta.updated_at 回 2026-11-26），在 /tmp 重建 121 条文件，经 sha256 校验与 manifest 钉的 `cad64149…` 字节一致（关键：121 版文件无尾换行，124 版有；序列化为 `json.dumps(..., ensure_ascii=False, indent=1)` 不加尾换行）。再搭一次性镜像目录（manifest、案例、其余快照均原样复制，留出集文件只作字节复制、未打开阅读），在镜像里跑评分。镜像目录事后已删，重建方法即本段所列步骤。
+- 阳性对照复验（修后，真实 arena-data.json）：alibaba-20gw 裸查与 `ungeolocated:` 前缀查均能查到；5 条落后条目（彭博贷款冻结、世纪互联 REITs、路透模型延期、黄循财表态、服务贸易十五五）在 arena 重建前仍返回 None——arena 还没重建，这是 M2 第二步的事；既有 `geo_nodes:...#...` 与 `players:NVDA` 查找仍正常。
+- 未改的东西：arena-data.json 里 `forecasts` 是 dict（`{"forecasts": [...]}`）不是 list，`locate_arena` 的 forecasts 集合实际查不到任何东西。这是既有问题，本次未动（不在批准范围），记在这里待定。
+- 分支：`loop/vision-1-phase8-m2-scorer-fix`（从 M1 分支 9a0fa2a 建）。本地提交，未推送，未动 main，未动生产数据，未动留出集案例文件，未动 S6 监控的未提交文件。
+
 ## 与任务原文的偏差（以评分器为准，已写入 manifest 与 GOAL.md）
 
 1. manifest_version 用 `ewpr-manifest-v1`，不是任务原文的 `ewpr-v1.0`（评分器强制要求，否则 exit 2）。

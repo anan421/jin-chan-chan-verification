@@ -68,8 +68,12 @@ Ref grammar (check.ref -- the key that locates an entry in a snapshot):
       Empty field = the round (and player, if given) has at least
       one move.
   arena_node:        "<collection>:<id>" with collection in
-      players | geo_nodes | rounds | forecasts | relations,
-      e.g. "players:NVDA".  A bare "<id>" is searched in that order.
+      players | geo_nodes | rounds | forecasts | ungeolocated |
+      relations, e.g. "players:NVDA".  A bare "<id>" is searched in
+      that order (ungeolocated last, so a placed node always wins
+      over an unplaced record with the same id).  geo_nodes ids are
+      composite "record_id#location"; a bare record_id does NOT
+      match a geo node (see M2 scorer fix, BASELINE-REPORT.md).
   historical_query:  "gpt1:<title>" (exact title, else first substring
       match) or "gpt1:<YYYY-MM>" (date prefix), or "data:<season>/<round>".
       A bare title is tried against the history events first.
@@ -123,7 +127,7 @@ import re
 import sys
 from datetime import date
 
-EVALUATOR_VERSION = "ewpr-scorer-v1"
+EVALUATOR_VERSION = "ewpr-scorer-v1.1"
 MANIFEST_VERSION = "ewpr-manifest-v1"
 EVAL_VERSION = "ewpr-v1"
 
@@ -471,10 +475,24 @@ def locate_action(ref, data):
 
 
 def locate_arena(ref, data):
-    """Locate a node in arena-data.json. Return dict or None."""
+    """Locate a node in arena-data.json. Return dict or None.
+
+    Searches players, geo_nodes, rounds, forecasts, then
+    ungeolocated (M2 scorer fix, ewpr-scorer-v1.1: the arena
+    "ungeolocated" list was previously invisible to the scorer,
+    so any record without a location could never be found).
+    ungeolocated is searched last so a placed node always wins
+    over an unplaced record with the same id.  geo_nodes ids are
+    composite "record_id#location"; a bare record_id does not
+    match a geo node, because three record_ids map to more than
+    one geo node (alibaba-cube, runze-q3-2026-delivery,
+    alibaba-cloud-9-country-expansion) and first-match-wins
+    would silently pick the wrong node.
+    """
     if not isinstance(data, dict):
         return None
-    collections = ("players", "geo_nodes", "rounds", "forecasts")
+    collections = ("players", "geo_nodes", "rounds", "forecasts",
+                   "ungeolocated")
     if ":" in ref:
         collection, key = ref.split(":", 1)
         key = key.strip()
@@ -978,7 +996,7 @@ def run(root, manifest_rel, holdout, out_path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="EWPR deterministic scorer (ewpr-scorer-v1).")
+        description="EWPR deterministic scorer (ewpr-scorer-v1.1).")
     parser.add_argument("--holdout", action="store_true",
                         help="score the holdout set instead of dev")
     parser.add_argument("--out", default=None,

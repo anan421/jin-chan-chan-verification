@@ -171,7 +171,7 @@ class ScorerTest(unittest.TestCase):
         self.assertEqual(report["failed"], 0)
         self.assertEqual(report["invalid"], [])
         self.assertEqual(report["ewpr"], 100.0)
-        self.assertEqual(report["evaluator_version"], "ewpr-scorer-v1")
+        self.assertEqual(report["evaluator_version"], "ewpr-scorer-v1.1")
         self.assertEqual(report["per_layer"]["hardware_supply"],
                          {"total": 1, "passed": 1})
 
@@ -182,6 +182,67 @@ class ScorerTest(unittest.TestCase):
                         "EWPR-T-006"):
             entry = self.verdict_of(report, case_id)
             self.assertEqual(entry["verdict"], "PASS", entry)
+
+    # ------------------------------------------- arena / ungeolocated
+    # M2 scorer fix (ewpr-scorer-v1.1): locate_arena previously never
+    # searched the "ungeolocated" list, so a record without a location
+    # could never be found. These tests pin the fix and the
+    # geo_nodes composite-id rule (bare record_id must NOT match).
+
+    def arena_case(self, case_id, ref, expected, field="capacity",
+                   unit="MW"):
+        return base_case(case_id, check={
+            "type": "arena_node", "ref": ref, "field": field,
+            "expected": expected, "unit": unit, "tolerance": 0})
+
+    def test_ungeolocated_prefixed_ref_passes(self):
+        proc, _path, report = self.score(
+            [self.arena_case("N-20", "ungeolocated:fake-unplaced", 5)])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.verdict_of(report, "N-20")["verdict"],
+                         "PASS")
+
+    def test_ungeolocated_bare_ref_passes(self):
+        proc, _path, report = self.score(
+            [self.arena_case("N-21", "fake-unplaced", 5)])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.verdict_of(report, "N-21")["verdict"],
+                         "PASS")
+
+    def test_ungeolocated_missing_ref_fails(self):
+        proc, _path, report = self.score(
+            [self.arena_case("N-22", "ungeolocated:no-such-record", 5)])
+        entry = self.verdict_of(report, "N-22")
+        self.assertEqual(entry["verdict"], "FAIL")
+        self.assertEqual(entry["reason"], "missing_ref")
+
+    def test_wrong_collection_does_not_find_ungeolocated(self):
+        # An ungeolocated id must NOT be found through another
+        # collection: collection scoping still applies after the fix.
+        proc, _path, report = self.score(
+            [self.arena_case("N-23", "players:fake-unplaced", 5)])
+        entry = self.verdict_of(report, "N-23")
+        self.assertEqual(entry["verdict"], "FAIL")
+        self.assertEqual(entry["reason"], "missing_ref")
+
+    def test_geo_nodes_composite_id_passes(self):
+        proc, _path, report = self.score(
+            [self.arena_case("N-24",
+                             "geo_nodes:fake-plant-b#虚构地点B", 8)])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.verdict_of(report, "N-24")["verdict"],
+                         "PASS")
+
+    def test_geo_nodes_bare_record_id_fails(self):
+        # Deliberate: geo_nodes match only on the composite
+        # "record_id#location" id. A bare record_id must NOT match,
+        # because three real record_ids map to more than one geo
+        # node and first-match-wins would pick the wrong one.
+        proc, _path, report = self.score(
+            [self.arena_case("N-25", "geo_nodes:fake-plant-b", 8)])
+        entry = self.verdict_of(report, "N-25")
+        self.assertEqual(entry["verdict"], "FAIL")
+        self.assertEqual(entry["reason"], "missing_ref")
 
     def test_holdout_flag_reads_holdout_file(self):
         proc, _path, report = self.run_eval(extra_args=("--holdout",),

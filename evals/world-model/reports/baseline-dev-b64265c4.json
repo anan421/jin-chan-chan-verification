@@ -1,0 +1,499 @@
+{
+  "as_of": "2026-11-26",
+  "cases": [
+    {
+      "case_id": "EWPR-D-001",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-002",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-003",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-004",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-005",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-006",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-007",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-008",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-009",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-010",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-011",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-012",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-013",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-014",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-015",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-016",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-017",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-018",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-019",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-020",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-021",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-022",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-023",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-024",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-025",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-026",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-027",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-028",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-029",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-030",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-031",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-032",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-033",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-034",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-035",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-036",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-037",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-038",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-039",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-040",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-041",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-042",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-043",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-044",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-045",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-046",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-047",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-048",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-049",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-050",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-051",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-052",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-053",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-054",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-055",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-056",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-057",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-058",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-059",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-060",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-061",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-062",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-063",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-064",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-065",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-066",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-067",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-068",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-069",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    },
+    {
+      "case_id": "EWPR-D-070",
+      "detail": "",
+      "reason": "",
+      "verdict": "PASS"
+    }
+  ],
+  "evaluator_version": "ewpr-scorer-v1.1",
+  "ewpr": 100.0,
+  "failed": 0,
+  "invalid": [],
+  "manifest_version": "ewpr-manifest-v1",
+  "passed": 70,
+  "per_coverage_type": {
+    "conflicting_evidence": {
+      "passed": 5,
+      "total": 5
+    },
+    "cross_entity_relation": {
+      "passed": 5,
+      "total": 5
+    },
+    "historical_query": {
+      "passed": 15,
+      "total": 15
+    },
+    "plain_fact": {
+      "passed": 33,
+      "total": 33
+    },
+    "time_change": {
+      "passed": 5,
+      "total": 5
+    },
+    "unit_conversion": {
+      "passed": 5,
+      "total": 5
+    },
+    "unknown_answer": {
+      "passed": 2,
+      "total": 2
+    }
+  },
+  "per_layer": {
+    "compute_cloud": {
+      "passed": 12,
+      "total": 12
+    },
+    "cross_layer": {
+      "passed": 11,
+      "total": 11
+    },
+    "geo_policy": {
+      "passed": 12,
+      "total": 12
+    },
+    "hardware_supply": {
+      "passed": 12,
+      "total": 12
+    },
+    "model": {
+      "passed": 12,
+      "total": 12
+    },
+    "software_app": {
+      "passed": 11,
+      "total": 11
+    }
+  },
+  "run_id": "b64265c490251f3f4a30a1420cb892c551cd596c329dbff0469033b68eb80de1",
+  "set": "dev",
+  "snapshot_hashes": {
+    "../ai-arena/data/arena-data.json": "cfac8a5ccbb71e652ab015a71599515d7d04d695742644fd629948beebe2d58b",
+    "../goals/ai/hidden_files/capacity-map/dataset.json": "cad641499be466dfd946d84abb68ddafc093f99bcbe180195cfd6116f6e3a3dd",
+    "analysis/domain-relations-2026-11-25.json": "af3e0800571b3c6d2b7c42be92203d9e86cab79e63c718055990ed83d84fbaa5",
+    "data.json": "f0ad01ad7453129d1894410e591c247837047271cbfa5646984b6de4192f124f",
+    "gpt1-to-2022-events-2018-2019.json": "c999eafe6e81aed3320a4defe18b5d390c119b2dc2eb6ac375d34003a6653999",
+    "gpt1-to-2022-events-2020-2021.json": "23f22d7fab5be0b7916845d64ccba18add305306364992b6ffdb3a3dc1c446b6",
+    "gpt1-to-2022-events-2022.json": "71e3fa65209eacc48fbdbcfe9893fce5647c213817d08a83849b742a66c76ecd"
+  },
+  "total": 70
+}
