@@ -1,0 +1,60 @@
+#!/bin/sh
+# EWPR one-click entry point (Phase 8 M1).
+# Usage: scripts/agent-loop/run [--holdout] [--out <report.json>]
+# Default: score the dev set and write the report to
+#   evals/world-model/reports/baseline-dev-<run_id first 8>.json
+# (--holdout writes baseline-holdout-<run_id first 8>.json instead),
+# then print a human-readable summary to stdout.
+# EWPR_ROOT (test-only override): run the scorer against a different
+# root directory instead of this repo. The scorer itself never writes
+# anything except the report file.
+set -eu
+
+ROOT="${EWPR_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)}"
+cd "$ROOT"
+# The scorer lives next to this wrapper; the data root is passed to it
+# with --root so EWPR_ROOT can point at a throwaway test workspace.
+SCORER="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/run_eval.py"
+
+MODE="dev"
+OUT=""
+PREV=""
+for arg in "$@"; do
+    if [ "$PREV" = "--out" ]; then OUT="$arg"; PREV=""; continue; fi
+    case "$arg" in
+        --holdout) MODE="holdout" ;;
+        --out) PREV="--out" ;;
+        *) PREV="" ;;
+    esac
+done
+
+if [ -n "$OUT" ]; then
+    exec python3 "$SCORER" --root "$ROOT" "$@"
+fi
+
+TMP="$(mktemp)"
+trap 'rm -f "$TMP"' EXIT INT TERM
+python3 "$SCORER" --root "$ROOT" "$@" --out "$TMP"
+RUN_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$TMP")"
+SHORT="$(printf '%s' "$RUN_ID" | cut -c1-8)"
+mkdir -p evals/world-model/reports
+DEST="evals/world-model/reports/baseline-${MODE}-${SHORT}.json"
+mv "$TMP" "$DEST"
+trap - EXIT INT TERM
+python3 - "$DEST" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+print("EWPR report: %s" % sys.argv[1])
+print("run_id: %s" % r["run_id"])
+print("set: %s  as_of: %s" % (r["set"], r["as_of"]))
+print("total: %d  passed: %d  failed: %d  invalid: %d"
+      % (r["total"], r["passed"], r["failed"], len(r["invalid"])))
+print("EWPR: %.2f%%" % r["ewpr"])
+for layer in sorted(r["per_layer"]):
+    b = r["per_layer"][layer]
+    print("  layer %-16s %d/%d" % (layer, b["passed"], b["total"]))
+if r["invalid"]:
+    print("INVALID (excluded from denominator):")
+    for item in r["invalid"]:
+        print("  %s: %s" % (item["case_id"], item["reason"]))
+PY

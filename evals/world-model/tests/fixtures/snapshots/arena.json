@@ -1,0 +1,1 @@
+{"forecasts":[],"geo_nodes":[{"capacity":"10MW","id":"fake-node","location":"虚构地点"}],"meta":{"note":"SYNTHETIC fixture for scorer tests only. All entities and numbers are invented."},"players":[{"current_tier":"gold","id":"FAKE","name":"虚构玩家"}],"relations":{"relations":[]},"rounds":[],"version":1}

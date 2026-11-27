@@ -1,0 +1,213 @@
+# EWPR 评分器运行手册（RUNBOOK 草稿）
+
+状态：草稿（Phase 8 M1）。5 个 Skills（evidence-ingest、world-model-audit、
+run-evals、propose-fix、review-release）是 M2 交付物，不在本文件里。
+本文件只写 M1 评分器的用法。
+
+评分器：`scripts/agent-loop/run_eval.py`（`ewpr-scorer-v1`）。
+一键入口：`scripts/agent-loop/run`。
+
+## 1. 跑评分器
+
+前置条件：案例工人已交付 `evals/world-model/manifest.json`、
+开发集案例文件与冻结快照。截至本文件写成时（2026-11-27），
+manifest 与真实案例文件尚未建立；评分器只在 synthetic fixture
+与真实快照形态的冒烟测试上验证过，尚未在真实案例集上跑过。
+
+```sh
+# 开发集（默认）
+scripts/agent-loop/run
+# 留出集
+scripts/agent-loop/run --holdout
+# 直接调评分器，报告写到指定文件；不写 --out 则报告打到 stdout
+python3 scripts/agent-loop/run_eval.py [--holdout] [--out <report.json>]
+```
+
+默认输出：`evals/world-model/reports/baseline-dev-<run_id 前 8 位>.json`
+（`--holdout` 时为 `baseline-holdout-<run_id 前 8 位>.json`），
+同时把人类可读摘要打印到 stdout。
+
+退出码：0 = 已评分（FAIL 是结果，不是错误，报告照常写出）；
+2 = 用法、manifest 或案例文件错误；3 = 快照哈希不符或快照文件
+缺失，评分器拒绝评分。
+
+## 2. 报告怎么读
+
+报告是 JSON，键已排序。字段：
+
+| 字段 | 含义 |
+|---|---|
+| `evaluator_version` | 评分器版本，`ewpr-scorer-v1` |
+| `manifest_version` | manifest 版本，`ewpr-manifest-v1` |
+| `as_of` | 评估截止时间，来自 manifest |
+| `set` | `dev` 或 `holdout` |
+| `run_id` | 确定性 ID：评分器版本 + manifest 内容 + 快照哈希的 sha256，无时间戳 |
+| `snapshot_hashes` | 每个快照文件的实际 sha256 |
+| `total` / `passed` / `failed` | 已评分案例数（INVALID 不计入）/ 通过 / 失败 |
+| `invalid` | `[{case_id, reason}]`，INVALID 案例清单 |
+| `ewpr` | `passed / total * 100`，保留两位小数 |
+| `per_layer` / `per_coverage_type` | 每层、每覆盖类型的 `{total, passed}`（只计已评分案例） |
+| `cases` | 每例 `{case_id, verdict, reason, detail}`，按 case_id 排序 |
+
+ verdict 只有三种：`PASS`、`FAIL`、`INVALID`。
+ INVALID 绝不能悄悄变成 PASS：INVALID 不进分母，单独列出。
+
+原因码：
+
+| 原因码 | 种类 | 含义 |
+|---|---|---|
+| `malformed_case` | INVALID | 案例缺字段、check.type 未知、expected_kind 非法 |
+| `missing_evidence` | INVALID | evidence 缺字段、source_url 为空、verification 非法、published_at 不是日期 |
+| `future_leak` | INVALID | evidence.published_at 晚于 as_of |
+| `as_of_mismatch` | INVALID | 案例 as_of 与 manifest as_of 不一致 |
+| `version_mismatch` | INVALID | 案例 eval_version 与 manifest eval_version 不一致 |
+| `missing_snapshot` | FAIL | manifest 里没有该 check 类型需要的快照 |
+| `missing_ref` | FAIL | ref 在快照里定位不到条目 |
+| `value_mismatch` | FAIL | 值不符、字段缺失、动作不存在 |
+| `unit_mismatch` | FAIL | 单位无法用精确因子换算 |
+| `time_mismatch` | FAIL | 快照条目的日期超出 as_of 有效范围 |
+| `evidence_unsupported` | FAIL | 确定性 gold 只由 unconfirmed 证据支撑 |
+| `unknown_not_marked` | FAIL | gold 为 unknown，但快照无明确未知标记 |
+| `conflict_not_recorded` | FAIL | gold 为 conflict，但快照只记一方、无修订记录 |
+
+## 3. 确定性复跑步骤
+
+同一输入两次跑，报告文件必须字节一致。复跑方法：
+
+```sh
+python3 scripts/agent-loop/run_eval.py --out /tmp/ewpr-a.json
+python3 scripts/agent-loop/run_eval.py --out /tmp/ewpr-b.json
+sha256sum /tmp/ewpr-a.json /tmp/ewpr-b.json   # 两个哈希必须相同
+```
+
+报告不写时间戳、不写随机数、不依赖字典遍历顺序（输出前排序）。
+`run_id` 只由评分器版本、manifest 内容、快照哈希算出。
+如果两次哈希不同，先查 manifest 或快照是否被改过（见第 4 节），
+再查是否有人改了评分器代码（`evaluator_version` 不变但代码变了
+也会改结果——改评分器必须同步改版本号，见第 6 节）。
+
+## 4. 哈希不符怎么办
+
+现象：退出码 3，stderr 列出每个出问题的文件，例如：
+
+```
+error: refusing to score: snapshot verification failed:
+  hash mismatch: ../goals/ai/hidden_files/capacity-map/dataset.json
+    (manifest abc123..., actual def456...)
+```
+
+处理步骤：
+
+1. 停下。不要评分，不要手工改 manifest 里的哈希值蒙过去。
+2. 查该快照文件改了什么（对照备份或版本历史），确认是合法的
+   数据更新，还是误改、损坏。
+3. 合法更新：由案例工人重新冻结快照，重新算哈希，更新 manifest，
+   重新跑评分。更新 manifest 本身就是一次评估版本变更，要留记录。
+4. 误改或损坏：把快照恢复到 manifest 哈希对应的内容，再跑。
+5. 快照文件缺失：同上，退出码 3，stderr 会写 `missing snapshot file`。
+
+评分器在任何哈希不符时拒绝全部评分，不会只评一部分。
+manifest 自身没有签名：manifest 被改（例如哈希值被改成当前值）
+评分器发现不了。manifest 的可信度靠版本控制历史与人工复核，
+不是靠本评分器。
+
+## 5. 暂停与回滚
+
+M3 定时调度尚未建立，本阶段没有后台任务可停。
+暂停 = 不再运行 `scripts/agent-loop/run`；已生成的报告文件
+不受影响，仍可查阅。
+
+回滚：评分器只读快照与案例，只写报告文件，所以没有数据可回滚。
+要回到上一次评估结果，只需保留上一次的报告文件
+（`evals/world-model/reports/baseline-dev-<run_id>.json`），
+并用当时的 manifest 重新跑一次验证哈希一致。
+如果某次改动让 EWPR 下降，改动本身在候选分支上，不合入 main
+即完成回滚；已合入的改动按仓库正常流程 revert。
+
+## 6. 改评分器的规则
+
+- 只改 `scripts/agent-loop/run_eval.py` 与测试。
+  判定规则、原因码、单位换算表、未知/冲突标记集合都是评估定义
+  的一部分：改其中任何一项，必须同步改 `EVALUATOR_VERSION`
+ （当前 `ewpr-scorer-v1`），并在报告里留出新旧版本对照。
+  不改版本号只改逻辑，等于悄悄改分。
+- 改完必须跑 `python3 evals/world-model/tests/test_scorer.py`，
+  全部通过才算完（当前 22 项）。
+- 不要用留出集答案调评分器。评分器测试只用
+  `evals/world-model/tests/fixtures/` 里的 synthetic 数据。
+  绝对不要打开 `evals/world-model/holdout/` 下的任何文件。
+
+## 7. 留出集保护机制及其实保护强度
+
+机制有三层：
+
+1. 位置分离：留出集案例文件放在 `evals/world-model/holdout/`，
+   与开发集 `dev_cases.jsonl` 分开；manifest 里 `cases.holdout`
+   单独列出。
+2. 读取禁令：执行 Agent 不得打开 holdout 目录下的任何文件，
+   不得把留出集答案写进提示词、代码、注释或测试。
+3. 评分器仅在评估时读：评分器默认只评开发集；只有显式传
+   `--holdout` 时才读留出集文件，且只输出聚合报告与每例 verdict，
+   不输出案例原文。
+
+实保护强度（诚实评估）：
+
+- 弱。以上三层全是流程约定，没有技术强制。
+  manifest 与留出集文件和开发集放在同一个仓库、同一权限下，
+  任何能读仓库的人都能直接读到留出集答案；评分器本身也没有
+  权限隔离，`--holdout` 只是个命令行开关。
+- 真正的隔离（独立受权限保护的位置、评分时才解密、执行者
+  无法触及答案）不在 M1 范围内，需在 M2/M3 排期：
+  留出集移出执行者可读范围、manifest 哈希由独立复核者签发、
+  评估日志不记录留出集案例原文。
+- 在隔离落地之前，留出集结果的可信度依赖人工遵守禁令。
+  任何一次违规读取都会污染留出集，无法事后从报告里发现。
+
+## 8. Ref 写法（案例工人约定）
+
+完整语法见 `run_eval.py` 顶部的 docstring。摘要：
+
+- 容量：`<section>:<id>`，如 `projects:pecem`、
+  `overview:capacity_delivered`；裸 `<id>` 视为 `projects:<id>`。
+- 关系：关系 id，如 `SUP-01`。
+- 动作：`S<赛季>/<轮次>[|<玩家>[|<文本>]]`，如 `S0/2018-06|OAI`。
+  field `text` 时，PASS 条件是该轮存在一条该玩家的动作，
+  其文本与 expected 完全一致。
+- 竞技场节点：`<集合>:<id>`，如 `players:NVDA`；
+  集合为 players / geo_nodes / rounds / forecasts / relations。
+- 历史查询：`gpt1:<标题>` 或 `gpt1:<YYYY-MM>`，或 `data:<赛季>/<轮次>`。
+- `unknown_status` / `conflict_recorded` 没有快照选择器：
+  评分器按 capacity_map → relations → actions → arena → history
+  的固定顺序试，第一个定位到的快照获胜。写案例时 ref 要
+  足够明确，避免在多个快照里撞上同名条目。
+
+单位换算只做精确因子：MW↔GW（×1000）、亿元↔万元（×10000）。
+其他单位对一律 `unit_mismatch`。数字从快照字符串里取第一个
+`<数字><单位>` 匹配（例如 `首期 200MW IT（约 300MW 电力）`
+取 200MW）。数字比对用绝对容差 `check.tolerance`（默认 0），
+单位是 gold 的单位。
+
+未知标记（严格版）：status / verification / state / confidence
+等于 unknown / unconfirmed / unverified / 待验证 / 未确认 /
+未知 / 待复核 / 未披露 / 不确定，或显式 `"unknown": true`。
+`规划` / `洽谈中` / `动议` 等阶段词不算未知标记。
+
+冲突记录：条目含非空的 conflict / dispute / revision /
+supersedes 字段，或 status 为 `双方未官方确认`，或容量数据
+集里有以该条目 id 为 target_id 的修订记录。
+
+## 9. 已知限制
+
+- 评分器只做确定性比对，不做语义判断：它查不到“证据与结论
+  是否真的相关”，只能查证据字段齐全、日期不越界、verification
+  不是 unconfirmed。语义复核仍需人工抽查。
+- `evidence_unsupported` 的触发条件是人为约定的（确定性 gold
+  配 unconfirmed 证据即判 FAIL），不是方案原文写明的规则。
+  案例工人若有不同约定，以人工决策为准，改评分器并升版本。
+- 容量条目多为自由文本（如 `首期 200MW IT（约 300MW 电力）`），
+  数字提取取第一个匹配；若条目含多个数字，gold 必须对应
+  第一个，否则会误判。
+- manifest 路径可经 `..` 爬到 workspace 根目录为止，不可
+  爬出 workspace；绝对路径同样受此约束。
+- 空案例集（total 为 0）时 EWPR 记 0.0，并在报告里以 total 为 0
+  体现，不要把 0.0 读成“全错”。

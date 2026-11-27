@@ -1,0 +1,1 @@
+{"meta":{"note":"SYNTHETIC fixture for scorer tests only. All entities and numbers are invented."},"relations":[{"downstream":"FAKE-B","evidence":[{"text":"虚构证据"}],"id":"FAKE-REL-01","strength":"强","type":"supply","upstream":"FAKE-A"}]}

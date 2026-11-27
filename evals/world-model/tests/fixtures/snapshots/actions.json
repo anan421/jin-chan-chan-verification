@@ -1,0 +1,1 @@
+{"meta":{"note":"SYNTHETIC fixture for scorer tests only. All entities and numbers are invented. Fake season S9, year 2099."},"seasons":[{"id":"S9","rounds":[{"code":"2099-01","date":"2099 年 1 月","moves":[["FAKE","虚构动作发布",1,2],["FAKE","另一虚构动作",3,4]],"title":"虚构动作发布"}],"title":"虚构赛季","year":"2099"}]}
