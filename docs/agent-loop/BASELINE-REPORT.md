@@ -62,24 +62,80 @@
 - 未改的东西：arena-data.json 里 `forecasts` 是 dict（`{"forecasts": [...]}`）不是 list，`locate_arena` 的 forecasts 集合实际查不到任何东西。这是既有问题，本次未动（不在批准范围），记在这里待定。
 - 分支：`loop/vision-1-phase8-m2-scorer-fix`（从 M1 分支 9a0fa2a 建）。本地提交，未推送，未动 main，未动生产数据，未动留出集案例文件，未动 S6 监控的未提交文件。
 
+## M2 第二步：首条真实闭环——arena 落后 FAIL→PASS（2026-11-27）
+
+本节是 Phase 8 的第一条真实闭环：被测修复是 arena-data.json 重建（119→124 条），评估用新 manifest + 5 道新案例，先 FAIL 后 PASS，原有 100 道无回归。批准：Gu 2026-11-27 19:43 定 M2 方向（接受自洽性基线，先修评分器，再开 M2）；Vnet 第二来源用经济参考网链接（Gu 2026-11-27 22:46 两次点选一致）；unknown_answer 选“补标”不放宽规则（Gu 2026-11-27 22:47 点选）。
+
+- run_id：`49575c88232ee0f7a05bafaf304dd51105abf13743b96b3a8d8a76857a9d6996`（开发集与留出集共用同一 run_id；run_id 只含评分器版本 + manifest 内容 + 快照哈希，不含案例集名，与 M1 一致）。
+- base_commit：`aedbe6c`（verification 仓库，M2 第一步提交）。
+- candidate_commit：verification `040c354`（新 manifest + 5 道案例 + 三份报告）；arena 修复提交为 ai-arena 仓库 `7af3230`（分支 `loop/vision-1-phase8-m2-arena-loop`，从 68eca9e 建）。
+- dataset_version：容量地图 124 条（sha256 `680d0376…`）；arena v1.1.0 重建后 124 条（sha256 `be4a86dd…`）；领域关系 79 条、动作 751 条、gpt1 事件三文件均未变。容量地图事实源 dataset.json 本身未动。
+- evaluator_version：ewpr-scorer-v1.1（不变；本轮未改评分器）。
+- as_of：`2026-11-26`（保持不变——与任务原文前提的纠正，见下）。
+- hypothesis：arena-data.json 落后容量地图 5 条；5 道 arena_node 案例在重建前判 FAIL（missing_ref）、重建后判 PASS；原有 100 道案例 verdict 不变。
+- selected_case_ids：EWPR-D-071～075（开发集新增，arena_node，ref 均为 `ungeolocated:<id>`，field `id`，expected 为 record id 字符串，verification 全部 `verified`，layer：3 条 enforcement + 1 条 policy → geo_policy，vnet（financing）→ cross_layer）。
+- baseline_pass（先 FAIL）：重建前对 119 条旧快照跑开发集，run_id `6290dddb932c…`，75 道中 70 PASS、5 FAIL、0 INVALID，EWPR 93.33%。5 道 FAIL 恰好是 5 道新案例，原因均为 missing_ref；其余 70 道全部 PASS。报告：`evals/world-model/reports/baseline-dev-6290dddb.json`。
+- candidate_pass（复评转 PASS）：重建后开发集 75/75、留出集 30/30，EWPR 100.00%，INVALID 0。分层：compute_cloud 12/12、cross_layer 12/12、geo_policy 16/16、hardware_supply 12/12、model 12/12、software_app 11/11。报告：`evals/world-model/reports/baseline-dev-49575c88.json`、`baseline-holdout-49575c88.json`。
+- total_cases：105（开发集 75 + 留出集 30）。
+- holdout_status：30/30，无回归。逐例 verdict 与 v1.1 重测（run_id `b64265c49025…`）完全一致；开发集原有 70 道 verdict 亦完全一致。留出集只报告聚合数，不列逐例明细。
+- guardrails：未打开、未阅读留出集案例文件（只跑评分器 `--holdout`）；未动 dataset.json 与 S6 监控的未提交文件；未改评分器；manifest 哈希按实测值冻结，未为通过评分而改哈希蒙过去；本地提交，未推送，未动 main；确定性：开发集两次跑报告字节一致（sha256 `a7b7cecfa380…`）。
+- cost：0（离线，纯标准库，无付费服务）。
+- evidence_refs：5 道新案例见 `evals/world-model/dev_cases.jsonl`（EWPR-D-071～075）；三份报告见上；重建 diff 见下。
+- decision：闭环通过。FAIL→PASS 完整走通且无回归，M2 首条真实闭环成立。但 100% 仍是自洽性基线（gold 取自被测快照自身字段），本轮证明的是“评分器能捕获 arena 落后、重建能修复它”，不是外部现实准确率。
+- rollback_ref：verification 回滚到 `aedbe6c`（`git checkout aedbe6c -- evals/world-model/manifest.json evals/world-model/dev_cases.jsonl`）；arena 回滚到 `cfac8a5c…`（ai-arena `git checkout cfac8a5c -- data/arena-data.json`，119 条旧快照另有备份 `/tmp/arena-data-119-backup.json`）。
+- next_action：M2 闭环已成，按方案进入 M3（七天定时试跑）。待 Gu 定：forecasts dict 问题是否修；unknown 缺口（见下）是否接受 2+1 现状或改规则；RUNBOOK §1 过期句（称 manifest 与真实案例文件“尚未建立”）是否更正。
+
+### as_of 保持 2026-11-26：对任务原文前提的纠正
+
+任务原文写“11 月 27 日进地图的三条要新 manifest（as_of 2026-11-27）”。执行时发现该前提走不通：5 道新案例的 evidence published_at 全部 ≤ 2026-11-26（彭博 11-25、经济参考网 11-19、路透 11-26、黄循财 11-25、服务贸易 11-26）；原有 100 道案例 as_of 均为 2026-11-26，manifest as_of 一改，评分器会因 case as_of 与 manifest as_of 不一致判全部 INVALID，而留出集文件按保护规则不可触碰、无法改其 as_of。因此新 manifest 的 as_of 保持 2026-11-26，只更新快照哈希、dev_case_ids、base_commit→aedbe6c，并在 manifest 注释（`as_of_kept_2026_11_26`）与本节写清：as_of 是证据截止日（2026-11-26），快照冻结日是 2026-11-27（容量地图 124 条、arena 重建后 124 条），两者不混淆。
+
+### 5 道新案例与 URL 新鲜度
+
+- EWPR-D-071 彭博亚洲数据中心贷款冻结：证据用 DailyFoxNews 转述链接（published 2026-11-25），与开发集已有的 DailyFoxNews 另一篇（35595）不同。
+- EWPR-D-072 世纪互联 REITs 扩募：证据用经济参考网链接（published 2026-11-19，11-19 原创文章，事实与财新一致）；财新链接已被 EWPR-D-062 用过，绝不复用。
+- EWPR-D-073 路透智谱与月之暗面模型延期：证据用 WTBX 转述链接（published 2026-11-26）。
+- EWPR-D-074 新加坡总理黄循财谈 Megaspeed：证据用 TechNode Global 链接（published 2026-11-25）。
+- EWPR-D-075 八部门服务贸易十五五规划 AI 出海：证据用第一财经链接（published 2026-11-26）。
+- 核对：5 条 URL 彼此不同，且与原有 100 道案例的 URL 全不相同（建案例脚本内断言核对）；每道 published_at ≤ as_of；每道 retrieved_at 2026-11-27。
+
+### arena 重建 diff（ai-arena 提交 7af3230）
+
+- 生成器 `data/build_arena_data.py` 内有硬断言 `dataset_total != 119`（第 563–564 行，docstring 第 24 行亦写 119），改为 124 才能跑；其余冻结数不变（玩家 32、赛季 7、轮 94、动作 751、预测 4、决议 1、关系 79）。
+- 重建结果：ungeolocated 97→102，新增恰好是上述 5 条 id，无删除；geo_nodes 35、geolocated 记录 22、players/rounds/layers/forecasts/relations 全部与旧快照逐项一致；sources.capacity_map 由 119 条（sha `2ddd150a…`，updated_at 2026-11-25）变为 124 条（sha `680d0376…`，与 manifest 实测值一致，updated_at 2026-11-27）；generated_at 2026-11-25T10:41:49Z → 2026-11-27T14:53:55Z；version 仍 1.1.0。
+- 唯一既有记录变化：bis-megaspeed-entity-list 的 sources 由 4 条增至 6 条（2026-11-27 修订：新增路透 Apex—阿里约 42 亿美元预付款转述等 2 条来源；value 未变，status 未变）。唯一引用该条目的开发集案例是 EWPR-D-062（financing:vnet-reit-expansion-ulanqab，capacity_map_value），不受 sources 变化影响；EWPR-D-048 是 action_present（S6/1-1|NVDA），亦不受影响。重建后 arena 自然带入修订后的 sources。
+- 5 条新条目无 location 字段，进 ungeolocated 的理由均为“源数据集无地点文字”。
+
+### unknown_answer 补标：0 道（已穷查，如实记录）
+
+- 方法：用评分器自身的 `has_unknown_marker` 对 7 个快照文件做递归全树扫描（每个 dict 都查，不只按类别枚举），比 M1 的类别扫描更穷尽。扫描对象：容量地图 124 条 + revisions、领域关系 79 条、动作 751 条、arena 124 条、gpt1 事件三文件。
+- 结果：全快照严格命中 5 处，对应 3 个不同事实——容量地图 power 区 microquanta-xinpu、海博思创-包头，projects 区 china-mobile-shaoguan-phase2；arena 命中 2 处是同一事实的复制（海博思创 geo 节点、Microquanta 未定位记录），不得重复成例；relations、actions、gpt1 事件 0 条；5 条新条目 has_unknown_marker 均为 False。
+- 结论：3 个事实全部已用掉（开发集 EWPR-D-022 海博思创、EWPR-D-023 韶关；留出集 1 道 Microquanta）。按现行严格规则补标结果为 **0 道**。开发集仍 2 道、留出集仍 1 道，距 5+3 目标缺开发集 3 道、留出集 2 道。未放宽标记规则，未编造案例。缺口去向待 Gu 定（接受 2+1 现状，或改规则——改规则须按 RUNBOOK 第 6 节升评分器版本并重测基线）。
+- manifest 注释 `unknown_coverage_gap` 已同步更新。
+
+### 未改的东西（本轮）
+
+- 评分器未动（仍 ewpr-scorer-v1.1）；arena-data.json 里 forecasts 是 dict 不是 list 的问题未动（待 Gu 定）；S6 监控的未提交文件未动；dataset.json 未动；main 未动；未推送。
+
 ## 与任务原文的偏差（以评分器为准，已写入 manifest 与 GOAL.md）
 
 1. manifest_version 用 `ewpr-manifest-v1`，不是任务原文的 `ewpr-v1.0`（评分器强制要求，否则 exit 2）。
 2. snapshots 只含 5 种 role 的 7 个文件；S6 池、testset-v7、预测账本无对应 role，改列入 `additional_snapshots`（只记哈希，不参与评分）。
-3. 容量地图哈希 cad64149… 对应 121 条版本；arena-data.json 内记的容量地图哈希对应 119 条旧版本，以本 manifest 的实测值为准。
+3. 容量地图哈希 680d0376… 对应 124 条版本（M2 第二步冻结）；arena-data.json 内记的容量地图哈希对应 119 条旧版本，以本 manifest 的实测值为准。（M1 时为 cad64149… / 121 条。）
+4. M2 第二步新 manifest 的 as_of 保持 2026-11-26，不是任务原文写的 2026-11-27。原因：5 道新案例证据 published_at 全部 ≤ 2026-11-26；原有 100 道案例 as_of 均为 2026-11-26，改 as_of 会使留出集全 INVALID 且留出集文件不可触碰。as_of 是证据截止日，快照冻结日是 2026-11-27，两者不混淆（见 M2 第二步一节）。
 
 ## 交付文件清单
 
 - `docs/agent-loop/GOAL.md`：主指标、范围、禁止项、验收标准、MVP 目标、留出集保护如实说明、已知缺口。
 - `docs/agent-loop/RUNBOOK.md`（草稿）：跑法、报告读法、确定性复跑、哈希不符处理、暂停与回滚；5 个 Skills 是 M2 交付物。
 - `evals/world-model/manifest.json`：版本、案例 ID、快照哈希、评分协议、留出集保护说明、偏差记录。
-- `evals/world-model/dev_cases.jsonl`：70 道。
+- `evals/world-model/dev_cases.jsonl`：75 道（M1 的 70 道 + M2 第二步的 EWPR-D-071～075）。
 - `evals/world-model/holdout/holdout_cases.jsonl`：30 道。
 - `evals/world-model/holdout/README.md`：留出集保护声明（位置分离 + 读取禁令 + 评分器仅在评估时读；本环境无操作系统级隔离，保护强度为弱，RUNBOOK 第 7 节已诚实写明）。
 - `scripts/agent-loop/run_eval.py`：评分器 ewpr-scorer-v1（纯标准库，不联网）。
 - `scripts/agent-loop/run`：一键入口。
 - `evals/world-model/tests/test_scorer.py` + `evals/world-model/tests/fixtures/`：23 项负向测试（synthetic fixture，不读留出集）。
 - `evals/world-model/reports/baseline-dev-9c5b2ba6.json`、`baseline-holdout-9c5b2ba6.json`。
+- M2 第二步报告：`baseline-dev-6290dddb.json`（先 FAIL：70/75）、`baseline-dev-49575c88.json`（复评 75/75）、`baseline-holdout-49575c88.json`（30/30）。
 - 案例构建脚本在 `/tmp/build_ewpr.py`（工人 scratch，未进仓库；冻结产物是 jsonl 与 manifest）。
 
 ## 未动的东西
@@ -88,9 +144,10 @@
 - 未推送，未合 main，未部署，未开通付费服务。M1 只跑离线 fixture 与已有授权数据。
 - M0 的 AUDIT.md 不在本分支上（M1 分支从 main 建；AUDIT.md 只在 `loop/vision-1-phase8-m0-audit` 分支）。
 
-## 需 Gu 决策的事项（不挡 M1 验收，挡 M2 方向）
+## 需 Gu 决策的事项（M2 第二步后更新）
 
-1. unknown_answer 配额缺口：接受 2+1 的现状，还是放宽评分器的未知标记规则，还是 M2 补标数据。
-2. MVP 分支确认：基线 100% 使“+10 个百分点”分支不适用，是否按“保持不退步 + 修复可复现关键缺陷”走。
-3. 基线口径确认：是否接受本基线为“自洽性基线”，M2 补独立来源案例使其具备区分能力；还是要求 M1 重做案例来源。
-4. M2 首条闭环入口建议：arena-data 落后容量地图一天的两条新条目（先 FAIL 后 PASS），是否采纳。
+1. unknown_answer 配额缺口：M2 已按严格规则穷查并补标，结果为 0 道（见 M2 第二步一节），开发集仍 2 道、留出集仍 1 道，距 5+3 目标缺开发集 3 道、留出集 2 道。待 Gu 定：接受 2+1 现状，还是改评分器的未知标记规则（改规则须升版本并重测基线）。
+2. MVP 分支确认：Gu 2026-11-27 接受自洽性基线并开 M2，按“保持不退步 + 修复可复现关键缺陷”分支走。M2 第二步已修复一个可复现关键缺陷（arena 落后），开发集 75/75、留出集 30/30 无回归。
+3. 基线口径确认：Gu 2026-11-27 已接受本基线为“自洽性基线”。（已定。）
+4. M2 首条闭环入口建议：已执行完毕（M2 第二步，FAIL→PASS，无回归）。（已定。）
+5. forecasts 是 dict 不是 list 的问题（`locate_arena` 的 forecasts 集合实际查不到东西）是否修；RUNBOOK §1 过期句（称 manifest 与真实案例文件“尚未建立”）是否更正。

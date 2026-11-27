@@ -8,8 +8,10 @@
 EWPR = 完整通过的固定基准案例数 / 固定基准案例总数 × 100%
 ```
 
-冻结基准：开发集 70 道 + 留出集 30 道，共 100 道；as_of 2026-11-26；
+冻结基准：开发集 75 道 + 留出集 30 道，共 105 道；as_of 2026-11-26；
 eval_version ewpr-v1；manifest 见 `evals/world-model/manifest.json`。
+（M1 时为开发集 70 道、共 100 道；M2 第二步加 5 道 arena_node 案例
+EWPR-D-071～075，见 BASELINE-REPORT.md M2 第二步一节。）
 
 ## EWPR 五条件（每例须同时满足）
 1. 查询得到正确的实体、关系、数值或明确且合理的未知状态；
@@ -27,7 +29,7 @@ eval_version ewpr-v1；manifest 见 `evals/world-model/manifest.json`。
 ## 禁止项
 - 不删失败样本、不缩小分母；
 - 不改判定规则（评分器 ewpr-scorer-v1.1 为唯一判定口径；v1→v1.1 是 Gu 2026-11-27 批准的披露度量修正，见 BASELINE-REPORT.md M2 一节）；
-- 不把同一新闻改写成多个案例（100 例的 evidence.source_url 全部互不相同）；
+- 不把同一新闻改写成多个案例（105 例的 evidence.source_url 全部互不相同）；
 - 不伪造数据、通过率、来源；真实 gold 不足时宁可少写并记录缺口。
 
 ## 验收标准（M1 Gate 三项，见执行方案）
@@ -90,13 +92,22 @@ eval_version ewpr-v1；manifest 见 `evals/world-model/manifest.json`。
    actions / arena / history 五种 role；s6-pending-pool.json、testset-v7.json、
    forecasts/ledger.json 无对应 role，改列入 manifest.additional_snapshots
    （仅记录哈希，不参与评分）。
-3. 容量地图哈希 cad64149… 对应 121 条版本；arena-data.json 内记录的容量地图哈希
-   对应 119 条旧版本，两者不同，以本 manifest 的实测值为准。
+3. 容量地图哈希 680d0376… 对应 124 条版本；arena-data.json 内记录的容量地图哈希
+   对应 119 条旧版本，两者不同，以本 manifest 的实测值为准。（M1 时为
+   cad64149… / 121 条。）
+4. M2 第二步新 manifest 的 as_of 保持 2026-11-26，不是任务原文写的 2026-11-27。
+   原因：5 道新案例证据 published_at 全部 ≤ 2026-11-26；原有 100 道案例
+   as_of 均为 2026-11-26，改 as_of 会使留出集全 INVALID 且留出集文件不可触碰。
+   as_of 是证据截止日，快照冻结日是 2026-11-27，两者不混淆。
 
 ## 已知缺口（M1 交付时如实记录）
 - unknown_answer：开发集 2 道、留出集 1 道，未达任务要求的 5+3。原因：全快照
   仅 3 条通过严格标记（china-mobile-shaoguan-phase2、microquanta-xinpu、
   haibosichuang-baotou）。不得伪造 unknown 例，不得把“快照里没有”当未知。
+  M2 第二步已用评分器 `has_unknown_marker` 对 7 个快照文件做递归全树重扫：
+  严格命中 5 处对应上述 3 个事实（arena 命中 2 处是同一事实的复制，不得
+  重复成例），5 条新条目无标记，补标结果为 0 道。缺口待 Gu 定（接受 2+1
+  现状，或改规则——改规则须升评分器版本并重测基线）。
 - relation_present：0 道。79 条领域关系无公开逐条来源 URL，无法满足 EWPR 条件 2。
   留待 M2 做逐关系来源映射。
 - 评分器不认但真实存在的冲突（只记 notes，不成例）：IDC 徐直军 vs IDC 口径、

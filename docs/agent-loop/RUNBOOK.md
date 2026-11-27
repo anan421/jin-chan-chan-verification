@@ -216,3 +216,36 @@ supersedes 字段，或 status 为 `双方未官方确认`，或容量数据
   爬出 workspace；绝对路径同样受此约束。
 - 空案例集（total 为 0）时 EWPR 记 0.0，并在报告里以 total 为 0
   体现，不要把 0.0 读成“全错”。
+
+## 10. M2 闭环：arena 重建与 FAIL→PASS（2026-11-27 首条闭环的操作法）
+
+适用情形：容量地图新增条目，arena-data.json 旧快照落后，需要
+“先 FAIL 后 PASS”验证重建。
+
+1. 在 ai-arena 仓库另建分支（与 verification 仓库同名分支并行，
+   如 `loop/vision-1-phase8-m2-arena-loop`），不要动 main。
+2. 先给开发集加 arena_node 案例（ref 用 `ungeolocated:<id>` 或裸 id，
+   field `id`，expected 为 record id 字符串），只进开发集，绝不碰
+   留出集。证据 URL 须与原有全部案例 URL 不同，且 published_at
+   ≤ manifest as_of。
+3. 先验 FAIL：重建前跑开发集，新案例必须判 FAIL（missing_ref），
+   其余案例全部 PASS，INVALID 为 0。保留 FAIL 报告文件。
+4. 重建 arena：`data/build_arena_data.py` 内有冻结数硬断言
+   （`dataset_total != <N>`，docstring 亦写 N），容量地图条数变了
+   就必须同步改断言，否则脚本拒绝运行。跑 `python3
+   data/build_arena_data.py --out data/arena-data.json`，核对：
+   记录总数、ungeolocated 数（新增条目无 location 字段时进这里）、
+   geo_nodes 与 geolocated 记录数不变、players/seasons/rounds/
+   actions/relations/forecasts 不变、新增 id 全部在 ungeolocated、
+   diff 只有预期改动。
+5. 更新 verification manifest 的 arena 哈希为重建后的实测值（不要
+   改哈希蒙过去；哈希不符时评分器 exit 3 拒评，见第 4 节）。
+   注意：manifest as_of 是证据截止日，不是快照冻结日；若新案例
+   证据 published_at 全部 ≤ 旧 as_of，且原有案例 as_of 与 manifest
+   as_of 一致，as_of 应保持不变（改 as_of 会使留出集全 INVALID，
+   而留出集文件不可触碰）。
+6. 复评：开发集与留出集全量重跑，确认新案例全 PASS、原有 100 道
+   verdict 无回归、INVALID 为 0；开发集两次跑报告字节一致。
+7. 回滚：verification 回滚到闭环前提交（manifest + dev_cases）；
+   arena 回滚到旧快照提交（`git checkout <旧 sha> --
+   data/arena-data.json`），重建前先备份旧 arena-data.json。
