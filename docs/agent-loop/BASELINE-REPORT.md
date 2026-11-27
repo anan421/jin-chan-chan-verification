@@ -87,16 +87,16 @@
 
 ### as_of 保持 2026-11-26：对任务原文前提的纠正
 
-任务原文写“11 月 27 日进地图的三条要新 manifest（as_of 2026-11-27）”。执行时发现该前提走不通：5 道新案例的 evidence published_at 全部 ≤ 2026-11-26（彭博 11-25、经济参考网 11-19、路透 11-26、黄循财 11-25、服务贸易 11-26）；原有 100 道案例 as_of 均为 2026-11-26，manifest as_of 一改，评分器会因 case as_of 与 manifest as_of 不一致判全部 INVALID，而留出集文件按保护规则不可触碰、无法改其 as_of。因此新 manifest 的 as_of 保持 2026-11-26，只更新快照哈希、dev_case_ids、base_commit→aedbe6c，并在 manifest 注释（`as_of_kept_2026_11_26`）与本节写清：as_of 是证据截止日（2026-11-26），快照冻结日是 2026-11-27（容量地图 124 条、arena 重建后 124 条），两者不混淆。
+任务原文写“11 月 27 日进地图的三条要新 manifest（as_of 2026-11-27）”。执行时发现该前提走不通：5 道新案例的 evidence published_at 全部 ≤ 2026-11-26（彭博 11-26、经济参考网 11-19、路透 11-26、黄循财 11-25、服务贸易 11-26）；原有 100 道案例 as_of 均为 2026-11-26，manifest as_of 一改，评分器会因 case as_of 与 manifest as_of 不一致判全部 INVALID，而留出集文件按保护规则不可触碰、无法改其 as_of。因此新 manifest 的 as_of 保持 2026-11-26，只更新快照哈希、dev_case_ids、base_commit→aedbe6c，并在 manifest 注释（`as_of_kept_2026_11_26`）与本节写清：as_of 是证据截止日（2026-11-26），快照冻结日是 2026-11-27（容量地图 124 条、arena 重建后 124 条），两者不混淆。
 
 ### 5 道新案例与 URL 新鲜度
 
-- EWPR-D-071 彭博亚洲数据中心贷款冻结：证据用 DailyFoxNews 转述链接（published 2026-11-25），与开发集已有的 DailyFoxNews 另一篇（35595）不同。
+- EWPR-D-071 彭博亚洲数据中心贷款冻结：证据原用 DailyFoxNews 转述链接（published 2026-11-25）。主代理核验发现该 URL 与留出集某案例重复（建案例脚本只对开发集断言，未查留出集），已换成 swissinfo.ch 转载的同一篇彭博报道（published 2026-11-26，URL 未被任何案例用过），publisher 改为“彭博（经 swissinfo.ch 转载）”，published_at 改为 2026-11-26。换链接后重跑开发集 75/75、留出集 30/30，run_id 不变（49575c88，run_id 不含证据 URL）。
 - EWPR-D-072 世纪互联 REITs 扩募：证据用经济参考网链接（published 2026-11-19，11-19 原创文章，事实与财新一致）；财新链接已被 EWPR-D-062 用过，绝不复用。
 - EWPR-D-073 路透智谱与月之暗面模型延期：证据用 WTBX 转述链接（published 2026-11-26）。
 - EWPR-D-074 新加坡总理黄循财谈 Megaspeed：证据用 TechNode Global 链接（published 2026-11-25）。
 - EWPR-D-075 八部门服务贸易十五五规划 AI 出海：证据用第一财经链接（published 2026-11-26）。
-- 核对：5 条 URL 彼此不同，且与原有 100 道案例的 URL 全不相同（建案例脚本内断言核对）；每道 published_at ≤ as_of；每道 retrieved_at 2026-11-27。
+- 核对（修正后）：5 条 URL 彼此不同；开发集 75 条 URL 全不相同；5 条新 URL 与留出集 URL 无重合（只对 5 个 URL 字符串做计数比对，未打开阅读留出集内容）。原文“与原有 100 道案例的 URL 全不相同”有误：建案例脚本只对开发集断言，D-071 的 DailyFoxNews 链接与留出集 1 处重复，见上条修正。每道 published_at ≤ as_of；每道 retrieved_at 2026-11-27。
 
 ### arena 重建 diff（ai-arena 提交 7af3230）
 
