@@ -74,6 +74,8 @@ Ref grammar (check.ref -- the key that locates an entry in a snapshot):
       over an unplaced record with the same id).  geo_nodes ids are
       composite "record_id#location"; a bare record_id does NOT
       match a geo node (see M2 scorer fix, BASELINE-REPORT.md).
+      Forecasts live in a dict {"forecasts": [...]} and match on
+      "forecast_id", not "id" (see M2 close-out, BASELINE-REPORT.md).
   historical_query:  "gpt1:<title>" (exact title, else first substring
       match) or "gpt1:<YYYY-MM>" (date prefix), or "data:<season>/<round>".
       A bare title is tried against the history events first.
@@ -127,7 +129,7 @@ import re
 import sys
 from datetime import date
 
-EVALUATOR_VERSION = "ewpr-scorer-v1.1"
+EVALUATOR_VERSION = "ewpr-scorer-v1.2"
 MANIFEST_VERSION = "ewpr-manifest-v1"
 EVAL_VERSION = "ewpr-v1"
 
@@ -474,6 +476,29 @@ def locate_action(ref, data):
     return (rnd, moves)
 
 
+def _arena_items(data, collection):
+    """Return the item list for one arena collection.
+
+    The arena "forecasts" collection is a dict
+    {"forecasts": [...], "meta": ..., "resolutions": ...}, not a list
+    (M2 close-out, ewpr-scorer-v1.2); unwrap its inner list. Every
+    other collection is a list already.
+    """
+    value = data.get(collection)
+    if collection == "forecasts" and isinstance(value, dict):
+        inner = value.get("forecasts")
+        return inner if isinstance(inner, list) else []
+    return value if isinstance(value, list) else []
+
+
+def _arena_key(item, collection):
+    """The match key for one arena item: "forecast_id" for forecasts
+    (entries have no "id" field), "id" for every other collection."""
+    if collection == "forecasts":
+        return item.get("forecast_id")
+    return item.get("id")
+
+
 def locate_arena(ref, data):
     """Locate a node in arena-data.json. Return dict or None.
 
@@ -488,6 +513,10 @@ def locate_arena(ref, data):
     one geo node (alibaba-cube, runze-q3-2026-delivery,
     alibaba-cloud-9-country-expansion) and first-match-wins
     would silently pick the wrong node.
+    The "forecasts" collection is a dict {"forecasts": [...], ...},
+    not a list (M2 close-out, ewpr-scorer-v1.2); it is unwrapped
+    before matching. Forecast entries carry "forecast_id", not
+    "id", so they match on forecast_id only.
     """
     if not isinstance(data, dict):
         return None
@@ -500,13 +529,13 @@ def locate_arena(ref, data):
             return locate_relation(key, data.get("relations"))
         if collection not in collections:
             return None
-        for item in data.get(collection, []) or []:
-            if isinstance(item, dict) and item.get("id") == key:
+        for item in _arena_items(data, collection):
+            if isinstance(item, dict) and _arena_key(item, collection) == key:
                 return item
         return None
     for collection in collections:
-        for item in data.get(collection, []) or []:
-            if isinstance(item, dict) and item.get("id") == ref:
+        for item in _arena_items(data, collection):
+            if isinstance(item, dict) and _arena_key(item, collection) == ref:
                 return item
     rel = locate_relation(ref, data.get("relations"))
     return rel
@@ -996,7 +1025,7 @@ def run(root, manifest_rel, holdout, out_path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="EWPR deterministic scorer (ewpr-scorer-v1.1).")
+        description="EWPR deterministic scorer (ewpr-scorer-v1.2).")
     parser.add_argument("--holdout", action="store_true",
                         help="score the holdout set instead of dev")
     parser.add_argument("--out", default=None,

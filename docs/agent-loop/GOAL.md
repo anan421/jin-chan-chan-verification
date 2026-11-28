@@ -28,7 +28,7 @@ EWPR-D-071～075，见 BASELINE-REPORT.md M2 第二步一节。）
 
 ## 禁止项
 - 不删失败样本、不缩小分母；
-- 不改判定规则（评分器 ewpr-scorer-v1.1 为唯一判定口径；v1→v1.1 是 Gu 2026-11-27 批准的披露度量修正，见 BASELINE-REPORT.md M2 一节）；
+- 不改判定规则（评分器 ewpr-scorer-v1.2 为唯一判定口径；v1→v1.1 与 v1.1→v1.2 均是 Gu 批准的披露度量修正——v1→v1.1 于 2026-11-27，v1.1→v1.2 于 2026-11-28，见 BASELINE-REPORT.md M2 一节）；
 - 不把同一新闻改写成多个案例（105 例的 evidence.source_url 全部互不相同）；
 - 不伪造数据、通过率、来源；真实 gold 不足时宁可少写并记录缺口。
 
@@ -65,7 +65,7 @@ EWPR-D-071～075，见 BASELINE-REPORT.md M2 第二步一节。）
 - geo_policy ← 容量地图 enforcement + policy 区；
 - cross_layer ← 容量地图 financing 区 + 跨实体条目。
 
-## 评分器口径（ewpr-scorer-v1.1，写案例时必须遵守）
+## 评分器口径（ewpr-scorer-v1.2，写案例时必须遵守）
 - unknown_status 只认严格标记：条目 status/verification/state/confidence 字段值
   严格等于 unknown / unconfirmed / unverified / 待验证 / 未确认 / 未知 / 待复核 /
   未披露 / 不确定，或显式 `"unknown": true`。规划、洽谈中、动议等阶段词不算；
@@ -78,7 +78,8 @@ EWPR-D-071～075，见 BASELINE-REPORT.md M2 第二步一节。）
   arena ref 为 `"<collection>:<id>"`（集合含 players / geo_nodes /
   rounds / forecasts / ungeolocated / relations）；geo_nodes 只认复合
   id `"record_id#location"`，裸 record_id 不匹配；ungeolocated 裸查
-  排最后。
+  排最后。forecasts 集合是 dict（拆内层 `forecasts` list），条目按
+  `forecast_id` 匹配，不用 `id`。
 - 容量条目多为自由文本：评分器取第一个 `<数字><单位>` 匹配；unit 例 gold 必须是
   字段首个数字的精确换算（仅 MW↔GW ×1000、亿元↔万元 ×10000）。
 - 确定性 gold（value/conflict）配 verification "unconfirmed" 的证据判 FAIL；

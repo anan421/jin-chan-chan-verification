@@ -116,6 +116,43 @@
 
 - 评分器未动（仍 ewpr-scorer-v1.1）；arena-data.json 里 forecasts 是 dict 不是 list 的问题未动（待 Gu 定）；S6 监控的未提交文件未动；dataset.json 未动；main 未动；未推送。
 
+## M2 收尾：unknown 接受 2+1、forecasts 查找修正 v1.2、RUNBOOK 改句（2026-11-28）
+
+本节关闭 M2：Gu 2026-11-28 22:45 点选“三个都批准”。三件事：① unknown 缺口接受开发集 2、留出集 1 作收尾，5+3 记为未填缺口，不放宽规则；② forecasts 查找缺陷按显式度量修正修（评分器升 v1.2）；③ RUNBOOK §1 过期句改掉。M3 不在这次开工（预算待 Gu 定，试跑前再定）。
+
+### ① unknown 缺口：接受 2+1 收尾
+
+- 决定：Gu 2026-11-28 批准。开发集 unknown 2 道、留出集 1 道作 M2 收尾状态；5+3 记为未填缺口，缺开发集 3 道、留出集 2 道；不放宽未知标记规则（放宽会削弱标记、须升版并重测基线，目标只是意向数）。
+- 依据：M2 第二步已按现行严格规则穷查（评分器 `has_unknown_marker` 递归全树扫描 7 个快照文件），全快照仅 3 条通过严格标记，均已用掉；补标 0 道。manifest 注释 `unknown_coverage_gap` 已同步写为已接受的收尾状态。
+- 未改：未知标记规则未动（仍为 GOAL.md 与 RUNBOOK 所列严格版）；无新案例。
+
+### ② forecasts 查找缺陷：两层实测，修法，v1.2，重测无回归
+
+- 缺陷（已实测，非仅报告转述）：arena-data.json 顶层 `"forecasts"` 是 dict `{"forecasts": [...], "meta": ..., "resolutions": ..., "schema_version": ..., "versions": ...}`，内层 4 条（S6-FC-01～04），条目用 `"forecast_id"` 不用 `"id"`。`locate_arena` 对 forecasts 做 `data.get(collection, [])` 后直接迭代：dict 迭代出字符串键，`isinstance(item, dict)` 为 False，永远查不到。只拆 dict 还不够：条目没有 `"id"` 字段，按 id 匹配仍查不到。两层都须修。
+- 改动（`scripts/agent-loop/run_eval.py`，`EVALUATOR_VERSION` 升为 ewpr-scorer-v1.2）：新增 `_arena_items`（forecasts 集合先拆 dict 取内层 list，其他集合原样）与 `_arena_key`（forecasts 按 `forecast_id`，其他集合按 `id`）；`locate_arena` 两处循环改走这两个辅助函数；arena_node 契约同步写进 docstring（模块 docstring 与函数 docstring）；geo_nodes 只认复合 id、ungeolocated 裸查排最后的既有规则不动；其他集合不动。按 RUNBOOK 第 6 节，改判定规则必须同步升版本号——已升，新旧版本对照见本节。
+- 测试：`python3 evals/world-model/tests/test_scorer.py`，34 项全过（29 + 5 新）。新项：forecasts 前缀查到、裸 forecast_id 查到、不存在的 forecast_id 查不到（FAIL/missing_ref）、decoy `"id"` 查不到（FAIL/missing_ref，证明不用 id 匹配）、有 decoy id 的条目按 forecast_id 查到。fixture `tests/fixtures/snapshots/arena.json` 的 forecasts 由 `[]` 改为 dict 形态（与真实 arena 一致），含 SYNTH-FC-01（无 id 字段）与 SYNTH-FC-02（带 decoy id `"DECOY-ID"`）。
+- 重测基线（新 run_id `82b75cbe7c7e…`）：开发集 75/75、留出集 30/30，仍 100.00% 自洽性基线，INVALID 0；逐例 verdict 与 M2 第二步报告（run_id `49575c88…`）完全一致；分层与覆盖类型结果亦完全一致（unknown_answer 2/2）。与 49575c88 的 run_id 差别来自评分器版本号（v1.1→v1.2）与 manifest 注释（`unknown_coverage_gap` 接受收尾）——run_id 只含版本 + manifest 内容 + 快照哈希。确定性：开发集两次跑报告字节一致（sha256 `e1da7edf…`）、留出集两次跑报告字节一致（sha256 `bb868667…`）。报告文件：`evals/world-model/reports/baseline-dev-82b75cbe.json`、`baseline-holdout-82b75cbe.json`。49575c88 的两份报告原样保留。
+- 重测方法（必须写清，因 live 快照已变）：重跑时 live 容量地图已是 127 条（2026-11-28 早间追踪新增 3 条），manifest 钉的 124 条哈希不符，评分器按规则拒绝评分（exit 3）。没有改 manifest 哈希。做法：按容量地图 11-28 run-log 逆向 124→127 的 3 处改动（删 enforcement 末 2 条、policy 末 1 条、meta.updated_at 回 2026-11-27），在 /tmp 重建 124 条文件，经 sha256 校验与 manifest 钉的 `680d0376…` 字节一致（关键：124 版文件有尾换行；序列化为 `json.dumps(..., ensure_ascii=False, indent=1)` 加尾换行）。再搭一次性镜像目录（manifest、案例、其余快照均原样复制，留出集文件只作字节复制、未打开阅读；7 个快照哈希逐个核对与 manifest 一致），在镜像里跑评分（EWPR_ROOT 指向镜像，评分器本身用新版 run_eval.py）。镜像目录事后已删，重建方法即本段所列步骤。
+- 影响面：开发集 75 道与留出集 30 道均无案例引用 forecast（grep 计数为 0），修了不改任何现有 verdict；这是潜伏缺陷，修后 forecast 案例才能被评到。
+- 分支：`loop/vision-1-phase8-m2-forecasts-fix`（从 M2 第二步提交 e51302e 建）。本地提交，未推送，未动 main，未动生产数据，未动留出集案例文件，未动 S6 监控的未提交文件。
+
+### ③ RUNBOOK §1 过期句改掉
+
+- 原句（第 14–15 行）：“manifest 与真实案例文件尚未建立；评分器只在 synthetic fixture 与真实快照形态的冒烟测试上验证过，尚未在真实案例集上跑过。”
+- 改后：“manifest 与真实案例文件已建立（M1，2026-11-27）；评分器已在真实案例集上跑过：M1 开发集 70 道、留出集 30 道；M2 第二步开发集 75 道、留出集 30 道。”
+- 只改过期句；RUNBOOK 其余版本号同步：评分器 v1.2（第 7 行、§6、第 40 行表）、测试数 29→34 项（§6）、§10 竞技场节点行加 forecasts 契约。
+
+### 版本对照（v1.1 → v1.2）
+
+- 评分器：ewpr-scorer-v1.1 → ewpr-scorer-v1.2（EVALUATOR_VERSION、argparse 描述、GOAL.md 禁止项与评分器口径节、RUNBOOK 第 7 行/第 40 行表/§6）。
+- 判定规则变化只有一处：`locate_arena` 的 forecasts 集合拆 dict、按 `forecast_id` 匹配。未知标记规则、单位换算、原因码均未动。
+- 报告：新 run_id `82b75cbe…`（开发集与留出集共用）；旧 run_id `49575c88…` 的报告原样保留。
+
+### M3 就绪状态
+
+- M2 三项已闭：unknown 接受 2+1 收尾（5+3 记为未填缺口）、forecasts 查找已修（v1.2，重测无回归）、RUNBOOK 过期句已改。M2 关闭。
+- M3（七天定时试跑）可开，但预算待 Gu 定，暂不开工。M3 开工前须先定预算（Gu 2026-11-27 已定试跑前再定）。
+
 ## 与任务原文的偏差（以评分器为准，已写入 manifest 与 GOAL.md）
 
 1. manifest_version 用 `ewpr-manifest-v1`，不是任务原文的 `ewpr-v1.0`（评分器强制要求，否则 exit 2）。
@@ -146,8 +183,8 @@
 
 ## 需 Gu 决策的事项（M2 第二步后更新）
 
-1. unknown_answer 配额缺口：M2 已按严格规则穷查并补标，结果为 0 道（见 M2 第二步一节），开发集仍 2 道、留出集仍 1 道，距 5+3 目标缺开发集 3 道、留出集 2 道。待 Gu 定：接受 2+1 现状，还是改评分器的未知标记规则（改规则须升版本并重测基线）。
+1. unknown_answer 配额缺口：M2 已按严格规则穷查并补标，结果为 0 道（见 M2 第二步一节），开发集仍 2 道、留出集仍 1 道，距 5+3 目标缺开发集 3 道、留出集 2 道。（已定：Gu 2026-11-28 批准接受 2+1 收尾，5+3 记为未填缺口，不放宽规则。见 M2 收尾一节；manifest 注释已同步。）
 2. MVP 分支确认：Gu 2026-11-27 接受自洽性基线并开 M2，按“保持不退步 + 修复可复现关键缺陷”分支走。M2 第二步已修复一个可复现关键缺陷（arena 落后），开发集 75/75、留出集 30/30 无回归。
 3. 基线口径确认：Gu 2026-11-27 已接受本基线为“自洽性基线”。（已定。）
 4. M2 首条闭环入口建议：已执行完毕（M2 第二步，FAIL→PASS，无回归）。（已定。）
-5. forecasts 是 dict 不是 list 的问题（`locate_arena` 的 forecasts 集合实际查不到东西）是否修；RUNBOOK §1 过期句（称 manifest 与真实案例文件“尚未建立”）是否更正。
+5. forecasts 是 dict 不是 list 的问题（`locate_arena` 的 forecasts 集合实际查不到东西）与 RUNBOOK §1 过期句（称 manifest 与真实案例文件“尚未建立”）。（已定：Gu 2026-11-28 批准三项一起做；forecasts 已按显式度量修正修（v1.2，重测无回归），RUNBOOK 过期句已改。见 M2 收尾一节。）

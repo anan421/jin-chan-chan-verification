@@ -4,15 +4,15 @@
 run-evals、propose-fix、review-release）是 M2 交付物，不在本文件里。
 本文件只写 M1 评分器的用法。
 
-评分器：`scripts/agent-loop/run_eval.py`（`ewpr-scorer-v1.1`）。
+评分器：`scripts/agent-loop/run_eval.py`（`ewpr-scorer-v1.2`）。
 一键入口：`scripts/agent-loop/run`。
 
 ## 1. 跑评分器
 
 前置条件：案例工人已交付 `evals/world-model/manifest.json`、
-开发集案例文件与冻结快照。截至本文件写成时（2026-11-27），
-manifest 与真实案例文件尚未建立；评分器只在 synthetic fixture
-与真实快照形态的冒烟测试上验证过，尚未在真实案例集上跑过。
+开发集案例文件与冻结快照。manifest 与真实案例文件已建立
+（M1，2026-11-27）；评分器已在真实案例集上跑过：M1 开发集
+70 道、留出集 30 道；M2 第二步开发集 75 道、留出集 30 道。
 
 ```sh
 # 开发集（默认）
@@ -37,7 +37,7 @@ python3 scripts/agent-loop/run_eval.py [--holdout] [--out <report.json>]
 
 | 字段 | 含义 |
 |---|---|
-| `evaluator_version` | 评分器版本，`ewpr-scorer-v1.1`（M2 第一步度量修正，见 BASELINE-REPORT.md） |
+| `evaluator_version` | 评分器版本，`ewpr-scorer-v1.2`（M2 收尾度量修正，见 BASELINE-REPORT.md） |
 | `manifest_version` | manifest 版本，`ewpr-manifest-v1` |
 | `as_of` | 评估截止时间，来自 manifest |
 | `set` | `dev` 或 `holdout` |
@@ -129,11 +129,13 @@ M3 定时调度尚未建立，本阶段没有后台任务可停。
 - 只改 `scripts/agent-loop/run_eval.py` 与测试。
   判定规则、原因码、单位换算表、未知/冲突标记集合都是评估定义
   的一部分：改其中任何一项，必须同步改 `EVALUATOR_VERSION`
- （当前 `ewpr-scorer-v1.1`，M2 第一步由 v1 升版：`locate_arena`
-  加 `ungeolocated` 集合），并在报告里留出新旧版本对照。
+ （当前 `ewpr-scorer-v1.2`，M2 第一步由 v1 升版：`locate_arena`
+  加 `ungeolocated` 集合；M2 收尾由 v1.1 升版：`locate_arena`
+  的 forecasts 集合拆 dict、按 `forecast_id` 匹配），并在报告里
+  留出新旧版本对照。
   不改版本号只改逻辑，等于悄悄改分。
 - 改完必须跑 `python3 evals/world-model/tests/test_scorer.py`，
-  全部通过才算完（当前 29 项）。
+  全部通过才算完（当前 34 项）。
 - 不要用留出集答案调评分器。评分器测试只用
   `evals/world-model/tests/fixtures/` 里的 synthetic 数据。
   绝对不要打开 `evals/world-model/holdout/` 下的任何文件。
@@ -179,7 +181,9 @@ M3 定时调度尚未建立，本阶段没有后台任务可停。
   relations。裸 `<id>` 按此顺序搜，ungeolocated 排最后（已定位
   节点优先）。geo_nodes 只认复合 id `record_id#location`，裸
   record_id 不匹配（3 个 record_id 对应多个 geo 节点，裸查会
-  错节点；见 BASELINE-REPORT.md M2 一节）。
+  错节点；见 BASELINE-REPORT.md M2 一节）。forecasts 集合是
+  dict（拆内层 `forecasts` list），条目按 `forecast_id` 匹配，
+  不用 `id`（见 BASELINE-REPORT.md M2 收尾一节）。
 - 历史查询：`gpt1:<标题>` 或 `gpt1:<YYYY-MM>`，或 `data:<赛季>/<轮次>`。
 - `unknown_status` / `conflict_recorded` 没有快照选择器：
   评分器按 capacity_map → relations → actions → arena → history

@@ -171,7 +171,7 @@ class ScorerTest(unittest.TestCase):
         self.assertEqual(report["failed"], 0)
         self.assertEqual(report["invalid"], [])
         self.assertEqual(report["ewpr"], 100.0)
-        self.assertEqual(report["evaluator_version"], "ewpr-scorer-v1.1")
+        self.assertEqual(report["evaluator_version"], "ewpr-scorer-v1.2")
         self.assertEqual(report["per_layer"]["hardware_supply"],
                          {"total": 1, "passed": 1})
 
@@ -243,6 +243,58 @@ class ScorerTest(unittest.TestCase):
         entry = self.verdict_of(report, "N-25")
         self.assertEqual(entry["verdict"], "FAIL")
         self.assertEqual(entry["reason"], "missing_ref")
+
+    # ---------------------------------------------- arena / forecasts
+    # M2 close-out (ewpr-scorer-v1.2): the arena "forecasts"
+    # collection is a dict {"forecasts": [...]}, not a list, and its
+    # entries carry "forecast_id", not "id". locate_arena previously
+    # iterated the dict (string keys) and matched on "id", so no
+    # forecast could ever be found. These tests pin the unwrap and
+    # the forecast_id match. Fixture entries: SYNTH-FC-01 has no "id"
+    # field; SYNTH-FC-02 carries a decoy "id" that must NOT match.
+
+    def test_forecasts_prefixed_ref_passes(self):
+        proc, _path, report = self.score(
+            [self.arena_case("N-26", "forecasts:SYNTH-FC-01", 0.6,
+                             field="probability", unit="")])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.verdict_of(report, "N-26")["verdict"],
+                         "PASS")
+
+    def test_forecasts_bare_ref_passes(self):
+        proc, _path, report = self.score(
+            [self.arena_case("N-27", "SYNTH-FC-01", 0.6,
+                             field="probability", unit="")])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.verdict_of(report, "N-27")["verdict"],
+                         "PASS")
+
+    def test_forecasts_missing_id_fails(self):
+        proc, _path, report = self.score(
+            [self.arena_case("N-28", "forecasts:SYNTH-FC-99", 0.6,
+                             field="probability", unit="")])
+        entry = self.verdict_of(report, "N-28")
+        self.assertEqual(entry["verdict"], "FAIL")
+        self.assertEqual(entry["reason"], "missing_ref")
+
+    def test_forecasts_id_field_is_not_used(self):
+        # SYNTH-FC-02 carries a decoy "id" ("DECOY-ID"). Matching on
+        # "id" would find it here; the fix matches on "forecast_id"
+        # only, so this ref must NOT resolve.
+        proc, _path, report = self.score(
+            [self.arena_case("N-29", "forecasts:DECOY-ID", 0.7,
+                             field="probability", unit="")])
+        entry = self.verdict_of(report, "N-29")
+        self.assertEqual(entry["verdict"], "FAIL")
+        self.assertEqual(entry["reason"], "missing_ref")
+
+    def test_forecasts_forecast_id_matches_with_decoy_id(self):
+        proc, _path, report = self.score(
+            [self.arena_case("N-30", "forecasts:SYNTH-FC-02", 0.7,
+                             field="probability", unit="")])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.verdict_of(report, "N-30")["verdict"],
+                         "PASS")
 
     def test_holdout_flag_reads_holdout_file(self):
         proc, _path, report = self.run_eval(extra_args=("--holdout",),

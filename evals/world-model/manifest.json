@@ -186,7 +186,7 @@
     "manifest_version_deviation": "任务原文要求 manifest_version 为 ewpr-v1.0，但评分器 ewpr-scorer-v1 强制要求 ewpr-manifest-v1，否则拒绝评分（exit 2）。以评分器为准。",
     "snapshots_deviation": "任务原文要求 snapshots 含 7 个文件，但评分器只接受 capacity_map/relations/actions/arena/history 五种 role；s6-pending-pool.json、testset-v7.json、forecasts/ledger.json 无对应 role，改列入 additional_snapshots（仅记录哈希，不参与评分）。",
     "capacity_map_hash": "容量地图哈希 680d0376… 对应 124 条版本（2026-11-27 冻结）；arena-data.json 内记的容量地图哈希对应 119 条旧版本，待重建后更新；以本 manifest 的实测值为准。",
-    "unknown_coverage_gap": "开发集 unknown 2 道、留出集 1 道，未达任务要求的 5+3。M2 用评分器 has_unknown_marker 全快照重扫：仍仅 3 条通过严格标记（韶关、海博思创、Microquanta），均已用掉；5 条新条目无标记；严格规则下补标 0 道（见 BASELINE-REPORT.md M2 第二步一节）。不得伪造，也不得把“快照里没有”当未知。",
+    "unknown_coverage_gap": "开发集 unknown 2 道、留出集 1 道，未达任务要求的 5+3。M2 用评分器 has_unknown_marker 全快照重扫：仍仅 3 条通过严格标记（韶关、海博思创、Microquanta），均已用掉；5 条新条目无标记；严格规则下补标 0 道（见 BASELINE-REPORT.md M2 第二步一节）。不得伪造，也不得把“快照里没有”当未知。Gu 2026-11-28 批准：接受 2+1 作 M2 收尾，5+3 记为未填缺口，不放宽规则（见 BASELINE-REPORT.md M2 收尾一节）。",
     "relation_present_gap": "relation_present 0 道。原因：79 条领域关系无公开逐条来源 URL，无法满足 EWPR 条件 2。留待 M2 做逐关系来源映射。",
     "as_of_kept_2026_11_26": "as_of 保持 2026-11-26：5 道新案例证据 published_at 均 <= 2026-11-26；原有 100 道案例 as_of 均为 2026-11-26，改 as_of 会使留出集全 INVALID 且留出集文件不可触碰；快照冻结日期为 2026-11-27（容量地图 124 条、arena 重建后 124 条），冻结日期见报告，不与 as_of 混淆。",
     "m2_step2": "M2 第二步：补 5 道 arena_node 案例（EWPR-D-071..075），arena 重建 119→124，预期先 FAIL 后 PASS。Vnet 证据用经济参考网链接（Gu 2026-11-27 定为第二来源）。"
