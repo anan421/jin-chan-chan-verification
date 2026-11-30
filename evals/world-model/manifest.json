@@ -2,7 +2,7 @@
   "manifest_version": "ewpr-manifest-v1",
   "eval_version": "ewpr-v1",
   "as_of": "2026-11-26",
-  "base_commit": "aedbe6c",
+  "base_commit": "153f3a7",
   "cases": {
     "dev": "evals/world-model/dev_cases.jsonl",
     "holdout": "evals/world-model/holdout/holdout_cases.jsonl"
@@ -11,7 +11,7 @@
     {
       "path": "../goals/ai/hidden_files/capacity-map/dataset.json",
       "file": "../goals/ai/hidden_files/capacity-map/dataset.json",
-      "sha256": "680d0376c9ae524ac2adf560e5024e6877395595648a50f025cea15f768af75f",
+      "sha256": "94cfc9017baa5555efec1c5a07435b3abe5d1c2b2be0ce82155492f089ea1528",
       "role": "capacity_map"
     },
     {
@@ -29,7 +29,7 @@
     {
       "path": "../ai-arena/data/arena-data.json",
       "file": "../ai-arena/data/arena-data.json",
-      "sha256": "be4a86dd5f40668cce5f2752b710937883180b13359557677d0f64c1c7d514d4",
+      "sha256": "68ba78400abbf36a43f09ce3700bfcf80ddb349e9baac900aed356e9d7d02c95",
       "role": "arena"
     },
     {
@@ -146,7 +146,11 @@
     "EWPR-D-072",
     "EWPR-D-073",
     "EWPR-D-074",
-    "EWPR-D-075"
+    "EWPR-D-075",
+    "EWPR-D-076",
+    "EWPR-D-077",
+    "EWPR-D-078",
+    "EWPR-D-079"
   ],
   "holdout_case_ids": [
     "EWPR-H-001",
@@ -189,6 +193,7 @@
     "unknown_coverage_gap": "开发集 unknown 2 道、留出集 1 道，未达任务要求的 5+3。M2 用评分器 has_unknown_marker 全快照重扫：仍仅 3 条通过严格标记（韶关、海博思创、Microquanta），均已用掉；5 条新条目无标记；严格规则下补标 0 道（见 BASELINE-REPORT.md M2 第二步一节）。不得伪造，也不得把“快照里没有”当未知。Gu 2026-11-28 批准：接受 2+1 作 M2 收尾，5+3 记为未填缺口，不放宽规则（见 BASELINE-REPORT.md M2 收尾一节）。",
     "relation_present_gap": "relation_present 0 道。原因：79 条领域关系无公开逐条来源 URL，无法满足 EWPR 条件 2。留待 M2 做逐关系来源映射。",
     "as_of_kept_2026_11_26": "as_of 保持 2026-11-26：5 道新案例证据 published_at 均 <= 2026-11-26；原有 100 道案例 as_of 均为 2026-11-26，改 as_of 会使留出集全 INVALID 且留出集文件不可触碰；快照冻结日期为 2026-11-27（容量地图 124 条、arena 重建后 124 条），冻结日期见报告，不与 as_of 混淆。",
-    "m2_step2": "M2 第二步：补 5 道 arena_node 案例（EWPR-D-071..075），arena 重建 119→124，预期先 FAIL 后 PASS。Vnet 证据用经济参考网链接（Gu 2026-11-27 定为第二来源）。"
+    "m2_step2": "M2 第二步：补 5 道 arena_node 案例（EWPR-D-071..075），arena 重建 119→124，预期先 FAIL 后 PASS。Vnet 证据用经济参考网链接（Gu 2026-11-27 定为第二来源）。",
+    "m3_round1": "M3 第 1 轮（2026-11-30）：容量地图 130 条、arena 124 条，落后 6 条；补 4 道 arena_node 案例（EWPR-D-076..079，证据 published_at 均 <= 2026-11-26）。另 2 条（bloomberg-blackwell-shanghai-loan-filings、study-times-compute-oversupply-warning）证据仅 2026-11-27，晚于 as_of 2026-11-26，本轮不补案例，待 as_of 机制定夺。as_of 保持 2026-11-26（留出集不可触碰，改 as_of 会使留出集全 INVALID）。快照冻结日 2026-11-30。"
   }
 }
