@@ -151,7 +151,17 @@
 ### M3 就绪状态
 
 - M2 三项已闭：unknown 接受 2+1 收尾（5+3 记为未填缺口）、forecasts 查找已修（v1.2，重测无回归）、RUNBOOK 过期句已改。M2 关闭。
-- M3（七天定时试跑）可开，但预算待 Gu 定，暂不开工。M3 开工前须先定预算（Gu 2026-11-27 已定试跑前再定）。
+- M3（七天定时试跑）已开工：Gu 2026-11-29 定零预算、回「开」，首轮 2026-11-30，窗口至 2026-12-06。见本文件 M3 一节与运行记录。
+
+## M3 第 1 轮后：D-005 取数规则修正（ewpr-scorer-v1.3，2026-11-30）
+
+- 背景：M3 第 1 轮（2026-11-30）arena 重建 124→130，开发集 78/79、留出集 30/30，唯一 FAIL 是 EWPR-D-005。原因：11-29 中国基建追踪改写了容量地图 `china-mobile-supernode-2026` 条目的 `value` 字段，首个亿元数字从 26.3 亿元（华鲲智能中标金额，D-005 的 gold）变成 116.66 亿元（神州鲲泰 2048 卡报价）。评分器取 value 字段第一个 `<数字><单位>` 匹配，故 value_mismatch。26.3 亿元事实仍在该条目的 `detail` 字段里，但 detail 首个亿元数字是 115.99 亿元，改 check 字段为 detail 也不能修好。重建前后 D-005 均为 FAIL，不是重建的错。Gu 2026-11-30 11:18 点选“改 check，取数更稳”。
+- 改动（`scripts/agent-loop/run_eval.py`，`EVALUATOR_VERSION` 升为 ewpr-scorer-v1.3）：① 数值比对改任意位置匹配：gold 数字加单位出现在被查字段里就算对，不再只取第一个 `<数字><单位>` 匹配（新增 `find_number_units` 与 `match_number_unit`；`parse_number_unit` 仍取首个，只用于 gold 侧提取）。② 条目 `detail` 字段兜底：被查字段里没有 gold 数字加单位时，同条目的 `detail` 字段也算（同一数字加同一单位；仅数值 gold；被查字段本身就是 `detail` 时不重复查）。③ 严格性不变：数字与单位都要对上（精确因子换算后比对）；同数错单位判 `unit_mismatch`；gold 两字段都不在判 `value_mismatch`。其他判定规则（未知标记、冲突记录、原因码、单位换算表）未动。按 RUNBOOK 第 6 节，改判定规则必须同步升版本号——已升，新旧版本对照见本节。
+- 测试：`python3 evals/world-model/tests/test_scorer.py`，39 项全过（34 + 5 新）。新项：gold 在 value 字段后部出现应 PASS（D-005 字段内回归）；gold 只在 detail 里出现应 PASS（D-005 detail 兜底回归）；gold 两字段都不在应 FAIL/value_mismatch（负向）；同数错单位应 FAIL/unit_mismatch（严格性）；数值 gold 任意位置匹配应 PASS。fixture `tests/fixtures/snapshots/capacity.json` 新增 fake-plant-g/h/i 三条虚构条目（gold 分别在 value 后部、仅 detail、两字段都不在）。
+- 重测基线（新 run_id `3d52159b08e9e1eb1208655c138c2962685db0426be4070a55197d6d259bfe37`）：开发集 79/79、留出集 30/30，100.00% 自洽性基线，INVALID 0；逐例 verdict 与 M3 第 1 轮报告（run_id `86afe2d1866b2e3b25dfe1e0da496c2462f309f8e4cf38b45b326decc3c594e3`）比对，唯一变化是 EWPR-D-005 FAIL→PASS（detail 兜底命中，报告 detail 记“gold matched in entry field 'detail'”）；留出集 30 道 verdict 全等。分层：hardware_supply 12/13→13/13，其余各层不变。与 86afe2d1 的 run_id 差别来自评分器版本号（v1.2→v1.3）——run_id 只含版本 + manifest 内容 + 快照哈希。确定性：开发集两次跑报告字节一致（sha256 `badfd741…`）、留出集两次跑报告字节一致（sha256 `3423e474…`）。报告文件：`evals/world-model/reports/baseline-dev-3d52159b.json`、`baseline-holdout-3d52159b.json`。86afe2d1 的两份报告原样保留。
+- 重测方法：live 快照哈希与 M3 第 1 轮 manifest 钉的哈希一致（容量地图 130 条 `94cfc901…`、arena 130 条 `68ba7840…`），评分器未拒评，直接跑，无需 /tmp 镜像重建。manifest 未动（未改哈希、未改 as_of、未加案例）。
+- 版本对照（v1.2 → v1.3）：评分器 ewpr-scorer-v1.2 → ewpr-scorer-v1.3（EVALUATOR_VERSION、argparse 描述、GOAL.md 禁止项与评分器口径节（含取数规则句）、RUNBOOK 第 7 行/第 40 行表/§6/§8 单位段/§9 已知限制）。判定规则变化：数值比对任意位置匹配 + `detail` 字段兜底；其余未动。
+- 分支：`loop/vision-1-phase8-m3-scorer-fix`（从 M3 试跑分支 363d289 建）。本地提交，未推送，未动 main，未动生产数据，未动留出集案例文件，未动 S6 监控的未提交文件，未改任何 gold 值，未改地图 dataset.json。
 
 ## 与任务原文的偏差（以评分器为准，已写入 manifest 与 GOAL.md）
 

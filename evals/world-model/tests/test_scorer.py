@@ -171,7 +171,7 @@ class ScorerTest(unittest.TestCase):
         self.assertEqual(report["failed"], 0)
         self.assertEqual(report["invalid"], [])
         self.assertEqual(report["ewpr"], 100.0)
-        self.assertEqual(report["evaluator_version"], "ewpr-scorer-v1.2")
+        self.assertEqual(report["evaluator_version"], "ewpr-scorer-v1.3")
         self.assertEqual(report["per_layer"]["hardware_supply"],
                          {"total": 1, "passed": 1})
 
@@ -382,6 +382,74 @@ class ScorerTest(unittest.TestCase):
         entry = self.verdict_of(report, "N-06b")
         self.assertEqual(entry["verdict"], "FAIL")
         self.assertEqual(entry["reason"], "unit_mismatch")
+
+    # --------------------------------------- numbers: any-match (v1.3)
+    # M3 scorer fix (ewpr-scorer-v1.3, D-005): a gold number+unit
+    # passes if it appears anywhere in the checked field, not only
+    # as the first "<number><unit>" match; for capacity-map entries
+    # the entry's "detail" field is also searched. The number AND
+    # the unit must both match; a gold absent from both fields
+    # still FAILs. Fixture entries: fake-plant-g (gold later in
+    # value), fake-plant-h (gold only in detail, not first there),
+    # fake-plant-i (gold in neither field).
+
+    def value_case(self, case_id, ref, expected, field="value",
+                   unit=""):
+        return base_case(case_id, check={
+            "type": "capacity_map_value", "ref": ref, "field": field,
+            "expected": expected, "unit": unit, "tolerance": 0})
+
+    def test_gold_later_in_value_field_passes(self):
+        # D-005 regression (within-field): value leads with
+        # 116.66 亿元, gold 26.3 亿元 appears later. v1.2 FAILed
+        # on the first match; v1.3 must PASS.
+        proc, _path, report = self.score(
+            [self.value_case("N-31", "projects:fake-plant-g",
+                             "虚构电厂G 二期中标约 26.3 亿元")])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.verdict_of(report, "N-31")["verdict"],
+                         "PASS")
+
+    def test_gold_only_in_detail_passes(self):
+        # D-005 regression (detail fallback): value has no 26.3,
+        # detail has it (not as its first number). v1.2 FAILed;
+        # v1.3 must PASS.
+        proc, _path, report = self.score(
+            [self.value_case("N-32", "projects:fake-plant-h",
+                             "虚构电厂H 中标约 26.3 亿元")])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.verdict_of(report, "N-32")["verdict"],
+                         "PASS")
+
+    def test_gold_absent_from_value_and_detail_fails(self):
+        # Negative: gold 26.3 亿元 is in neither field. Must still
+        # FAIL with value_mismatch, not pass on a nearby number.
+        proc, _path, report = self.score(
+            [self.value_case("N-33", "projects:fake-plant-i",
+                             "虚构电厂I 中标约 26.3 亿元")])
+        entry = self.verdict_of(report, "N-33")
+        self.assertEqual(entry["verdict"], "FAIL")
+        self.assertEqual(entry["reason"], "value_mismatch")
+
+    def test_same_number_wrong_unit_still_fails(self):
+        # Strictness: 116.66 appears in value, but with unit 亿元;
+        # gold 116.66 MW cannot convert. Must FAIL unit_mismatch.
+        proc, _path, report = self.score(
+            [self.value_case("N-34", "projects:fake-plant-g",
+                             116.66, unit="MW")])
+        entry = self.verdict_of(report, "N-34")
+        self.assertEqual(entry["verdict"], "FAIL")
+        self.assertEqual(entry["reason"], "unit_mismatch")
+
+    def test_numeric_gold_any_match_passes(self):
+        # Direct numeric-gold path (not a string gold): 26.3 亿元
+        # later in value must PASS.
+        proc, _path, report = self.score(
+            [self.value_case("N-35", "projects:fake-plant-g",
+                             26.3, unit="亿元")])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.verdict_of(report, "N-35")["verdict"],
+                         "PASS")
 
     # ----------------------------------------------------------- unknown
 

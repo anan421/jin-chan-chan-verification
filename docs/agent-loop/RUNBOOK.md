@@ -4,7 +4,7 @@
 run-evals、propose-fix、review-release）是 M2 交付物，不在本文件里。
 本文件只写 M1 评分器的用法。
 
-评分器：`scripts/agent-loop/run_eval.py`（`ewpr-scorer-v1.2`）。
+评分器：`scripts/agent-loop/run_eval.py`（`ewpr-scorer-v1.3`）。
 一键入口：`scripts/agent-loop/run`。
 
 ## 1. 跑评分器
@@ -37,7 +37,7 @@ python3 scripts/agent-loop/run_eval.py [--holdout] [--out <report.json>]
 
 | 字段 | 含义 |
 |---|---|
-| `evaluator_version` | 评分器版本，`ewpr-scorer-v1.2`（M2 收尾度量修正，见 BASELINE-REPORT.md） |
+| `evaluator_version` | 评分器版本，`ewpr-scorer-v1.3`（M3 D-005 取数修正，见 BASELINE-REPORT.md） |
 | `manifest_version` | manifest 版本，`ewpr-manifest-v1` |
 | `as_of` | 评估截止时间，来自 manifest |
 | `set` | `dev` 或 `holdout` |
@@ -139,13 +139,14 @@ cron id `phase8-m3-trial-run`，每天约 10:00 CST，首跑 2026-11-30。
 - 只改 `scripts/agent-loop/run_eval.py` 与测试。
   判定规则、原因码、单位换算表、未知/冲突标记集合都是评估定义
   的一部分：改其中任何一项，必须同步改 `EVALUATOR_VERSION`
- （当前 `ewpr-scorer-v1.2`，M2 第一步由 v1 升版：`locate_arena`
+ （当前 `ewpr-scorer-v1.3`，M2 第一步由 v1 升版：`locate_arena`
   加 `ungeolocated` 集合；M2 收尾由 v1.1 升版：`locate_arena`
-  的 forecasts 集合拆 dict、按 `forecast_id` 匹配），并在报告里
+  的 forecasts 集合拆 dict、按 `forecast_id` 匹配；M3 由 v1.2
+  升版：数值比对改任意位置匹配 + `detail` 字段兜底），并在报告里
   留出新旧版本对照。
   不改版本号只改逻辑，等于悄悄改分。
 - 改完必须跑 `python3 evals/world-model/tests/test_scorer.py`，
-  全部通过才算完（当前 34 项）。
+  全部通过才算完（当前 39 项）。
 - 不要用留出集答案调评分器。评分器测试只用
   `evals/world-model/tests/fixtures/` 里的 synthetic 数据。
   绝对不要打开 `evals/world-model/holdout/` 下的任何文件。
@@ -201,9 +202,11 @@ cron id `phase8-m3-trial-run`，每天约 10:00 CST，首跑 2026-11-30。
   足够明确，避免在多个快照里撞上同名条目。
 
 单位换算只做精确因子：MW↔GW（×1000）、亿元↔万元（×10000）。
-其他单位对一律 `unit_mismatch`。数字从快照字符串里取第一个
-`<数字><单位>` 匹配（例如 `首期 200MW IT（约 300MW 电力）`
-取 200MW）。数字比对用绝对容差 `check.tolerance`（默认 0），
+其他单位对一律 `unit_mismatch`。数字比对：gold 数字加单位出现
+在被查字段里就算对，不再只取第一个 `<数字><单位>` 匹配（例如
+`首期 200MW IT（约 300MW 电力）`，gold 300MW 也算对）；gold
+不在被查字段时，容量条目的 `detail` 字段也算（同一数字加同一
+单位）。数字比对用绝对容差 `check.tolerance`（默认 0），
 单位是 gold 的单位。
 
 未知标记（严格版）：status / verification / state / confidence
@@ -224,8 +227,9 @@ supersedes 字段，或 status 为 `双方未官方确认`，或容量数据
   配 unconfirmed 证据即判 FAIL），不是方案原文写明的规则。
   案例工人若有不同约定，以人工决策为准，改评分器并升版本。
 - 容量条目多为自由文本（如 `首期 200MW IT（约 300MW 电力）`），
-  数字提取取第一个匹配；若条目含多个数字，gold 必须对应
-  第一个，否则会误判。
+  gold 数字加单位出现在被查字段或 `detail` 字段里就算对；同一
+  数字以不同单位出现时仍按精确换算判定，不同事实恰好同数同
+  单位时可能误判（目前未见实例）。
 - manifest 路径可经 `..` 爬到 workspace 根目录为止，不可
   爬出 workspace；绝对路径同样受此约束。
 - 空案例集（total 为 0）时 EWPR 记 0.0，并在报告里以 total 为 0

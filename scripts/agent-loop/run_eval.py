@@ -107,8 +107,16 @@ Judgement calls baked into this scorer (see RUNBOOK for the full list):
     whose target_id is the entry id.
   * Unit conversion is exact-factor only: MW<->GW (x1000) and
     亿元<->万元 (x10000).  Any other unit pair is unit_mismatch.
-  * Numbers are extracted from snapshot strings by first
-    "<number><unit>" match (e.g. "首期 200MW IT" -> 200 MW).
+  * Numbers are matched, not just extracted: a gold number+unit
+    passes if it appears anywhere in the checked field, not only
+    as the first "<number><unit>" match (v1.3, M3 scorer fix:
+    D-005 gold de-anchored when the map rewrote the value field's
+    lead number). For capacity-map entries the entry's "detail"
+    field is also searched, under the same strict number+unit
+    rule. The number AND the unit must both match (after
+    exact-factor conversion); a same-number/wrong-unit candidate
+    is unit_mismatch, and a gold absent from both fields is
+    value_mismatch.
 
 Reusable patterns borrowed from this repo (M0 audit §4 could not be
 read -- AUDIT.md is not in this checkout; the patterns were taken
@@ -129,7 +137,7 @@ import re
 import sys
 from datetime import date
 
-EVALUATOR_VERSION = "ewpr-scorer-v1.2"
+EVALUATOR_VERSION = "ewpr-scorer-v1.3"
 MANIFEST_VERSION = "ewpr-manifest-v1"
 EVAL_VERSION = "ewpr-v1"
 
@@ -223,6 +231,65 @@ def parse_number_unit(value):
     return None
 
 
+def find_number_units(text):
+    """All (number, unit) pairs in a string, in order of appearance.
+
+    parse_number_unit above still returns only the first match; it
+    is kept for gold-side extraction (a gold states one claim).
+    This helper is the snapshot side: every number+unit the field
+    contains is a candidate (v1.3, M3 scorer fix).
+    """
+    if not isinstance(text, str):
+        return []
+    return [(float(match.group(1)), match.group(2))
+            for match in UNIT_RE.finditer(text)]
+
+
+def match_number_unit(text, gold_number, gold_unit, tolerance):
+    """Check whether a gold number+unit appears in a text string.
+
+    v1.3 (M3 scorer fix, D-005): the gold number+unit may appear
+    anywhere in the field, not only as the first "<number><unit>"
+    match. Returns (ok, reason, detail). Strict: the number must
+    equal the gold within tolerance AND the unit must match after
+    exact-factor conversion. A candidate with the same number but
+    a unit that cannot convert to the gold unit is unit_mismatch,
+    not a pass; a gold absent from the text is value_mismatch.
+    """
+    tol = 0 if tolerance is None else tolerance
+    candidates = find_number_units(text)
+    if not candidates:
+        bare = BARE_NUMBER_RE.match(text)
+        if bare:
+            if abs(float(bare.group(1)) - gold_number) <= tol:
+                return (True, None, "")
+            return (False, "value_mismatch",
+                    "expected %s %s, snapshot has %s (tolerance %s)"
+                    % (gold_number, gold_unit or "", bare.group(1), tol))
+        return (False, "value_mismatch",
+                "snapshot value %r has no parseable number" % (text,))
+    unit_mismatch_seen = False
+    for number, unit in candidates:
+        if gold_unit and unit != gold_unit:
+            converted = convert_units(number, unit, gold_unit)
+            if converted is None:
+                if abs(number - gold_number) <= tol:
+                    unit_mismatch_seen = True
+                continue
+            number = converted
+        if abs(number - gold_number) <= tol:
+            return (True, None, "")
+    if unit_mismatch_seen:
+        return (False, "unit_mismatch",
+                "number %s appears with a unit that cannot convert "
+                "to %s (exact-factor pairs only: MW<->GW, 亿元<->万元)"
+                % (gold_number, gold_unit))
+    first_number, first_unit = candidates[0]
+    return (False, "value_mismatch",
+            "expected %s %s, snapshot has %s %s (tolerance %s)"
+            % (gold_number, gold_unit or "", first_number, first_unit, tol))
+
+
 def convert_units(number, from_unit, to_unit):
     """Convert between units with an exact factor. None if unsupported."""
     if from_unit == to_unit:
@@ -251,6 +318,13 @@ def compare_values(expected, actual, unit, tolerance):
     if expected is None:
         return (False, "value_mismatch", "gold expected is null")
     if isinstance(expected, (int, float)):
+        if isinstance(actual, str):
+            # v1.3 (M3 scorer fix): a gold number+unit may appear
+            # anywhere in the field text, not only as the first
+            # "<number><unit>" match. match_number_unit keeps the
+            # strict number+unit rule (see its docstring).
+            return match_number_unit(actual, float(expected),
+                                     unit or None, tol)
         parsed = parse_number_unit(actual)
         if parsed is None:
             return (False, "value_mismatch",
@@ -844,7 +918,37 @@ def score_case(case, snapshots, as_of):
                 "field %r is absent from the snapshot entry for ref %r"
                 % (field, ref))
     ok, reason, detail = compare_values(expected, actual, unit, tolerance)
+    if not ok and isinstance(entry, dict) and field != "detail":
+        # v1.3 (M3 scorer fix, D-005): a numeric gold may live in
+        # the entry's "detail" field after the checked field's
+        # summary is rewritten. Same strict number+unit rule; the
+        # gold fact itself must appear there, not just any number.
+        detail_text = entry.get("detail")
+        if isinstance(detail_text, str) and detail_text \
+                and _gold_is_numeric(expected):
+            ok2, _reason2, _detail2 = compare_values(
+                expected, detail_text, unit, tolerance)
+            if ok2:
+                return ("PASS", None,
+                        "gold matched in entry field 'detail'")
     return ("PASS" if ok else "FAIL", reason, detail)
+
+
+def _gold_is_numeric(expected):
+    """True iff the gold carries a numeric value to match.
+
+    Numeric golds are int/float, or strings whose first
+    "<number><unit>" match (or bare number) parses. Plain-text
+    golds (names, dates, sentences without a number+unit) are not
+    numeric: the detail fallback never applies to them.
+    """
+    if isinstance(expected, bool):
+        return False
+    if isinstance(expected, (int, float)):
+        return True
+    if isinstance(expected, str):
+        return parse_number_unit(expected) is not None
+    return False
 
 
 # ------------------------------------------------------------------ main
@@ -1025,7 +1129,7 @@ def run(root, manifest_rel, holdout, out_path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="EWPR deterministic scorer (ewpr-scorer-v1.2).")
+        description="EWPR deterministic scorer (ewpr-scorer-v1.3).")
     parser.add_argument("--holdout", action="store_true",
                         help="score the holdout set instead of dev")
     parser.add_argument("--out", default=None,

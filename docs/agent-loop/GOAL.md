@@ -28,7 +28,7 @@ EWPR-D-071～075，见 BASELINE-REPORT.md M2 第二步一节。）
 
 ## 禁止项
 - 不删失败样本、不缩小分母；
-- 不改判定规则（评分器 ewpr-scorer-v1.2 为唯一判定口径；v1→v1.1 与 v1.1→v1.2 均是 Gu 批准的披露度量修正——v1→v1.1 于 2026-11-27，v1.1→v1.2 于 2026-11-28，见 BASELINE-REPORT.md M2 一节）；
+- 不改判定规则（评分器 ewpr-scorer-v1.3 为唯一判定口径；v1→v1.1、v1.1→v1.2 与 v1.2→v1.3 均是 Gu 批准的披露度量修正——v1→v1.1 于 2026-11-27，v1.1→v1.2 于 2026-11-28，v1.2→v1.3 于 2026-11-30，见 BASELINE-REPORT.md M2 一节与 M3 一节）；
 - 不把同一新闻改写成多个案例（105 例的 evidence.source_url 全部互不相同）；
 - 不伪造数据、通过率、来源；真实 gold 不足时宁可少写并记录缺口。
 
@@ -65,7 +65,7 @@ EWPR-D-071～075，见 BASELINE-REPORT.md M2 第二步一节。）
 - geo_policy ← 容量地图 enforcement + policy 区；
 - cross_layer ← 容量地图 financing 区 + 跨实体条目。
 
-## 评分器口径（ewpr-scorer-v1.2，写案例时必须遵守）
+## 评分器口径（ewpr-scorer-v1.3，写案例时必须遵守）
 - unknown_status 只认严格标记：条目 status/verification/state/confidence 字段值
   严格等于 unknown / unconfirmed / unverified / 待验证 / 未确认 / 未知 / 待复核 /
   未披露 / 不确定，或显式 `"unknown": true`。规划、洽谈中、动议等阶段词不算；
@@ -80,8 +80,7 @@ EWPR-D-071～075，见 BASELINE-REPORT.md M2 第二步一节。）
   id `"record_id#location"`，裸 record_id 不匹配；ungeolocated 裸查
   排最后。forecasts 集合是 dict（拆内层 `forecasts` list），条目按
   `forecast_id` 匹配，不用 `id`。
-- 容量条目多为自由文本：评分器取第一个 `<数字><单位>` 匹配；unit 例 gold 必须是
-  字段首个数字的精确换算（仅 MW↔GW ×1000、亿元↔万元 ×10000）。
+- 容量条目多为自由文本：gold 数字加单位出现在被查字段里就算对，不再只取第一个 `<数字><单位>` 匹配；gold 不在被查字段时，条目 `detail` 字段也算（同一数字加同一单位）；单位换算只认精确因子（仅 MW↔GW ×1000、亿元↔万元 ×10000）。
 - 确定性 gold（value/conflict）配 verification "unconfirmed" 的证据判 FAIL；
   unknown gold 豁免。
 - 字符串 gold 须与快照字段逐字相等（双边皆含数字+单位时走数值比较）。
