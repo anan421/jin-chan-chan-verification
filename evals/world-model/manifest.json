@@ -11,7 +11,7 @@
     {
       "path": "../goals/ai/hidden_files/capacity-map/dataset.json",
       "file": "../goals/ai/hidden_files/capacity-map/dataset.json",
-      "sha256": "94cfc9017baa5555efec1c5a07435b3abe5d1c2b2be0ce82155492f089ea1528",
+      "sha256": "b45cd991b7efc0f7894eb6bfb05a0fff2f3963b79cdd8dc5aa2308fc38270421",
       "role": "capacity_map"
     },
     {
@@ -29,7 +29,7 @@
     {
       "path": "../ai-arena/data/arena-data.json",
       "file": "../ai-arena/data/arena-data.json",
-      "sha256": "68ba78400abbf36a43f09ce3700bfcf80ddb349e9baac900aed356e9d7d02c95",
+      "sha256": "10d618313d08738d1ac2172966053219f896b5a26e043f3eb85688efd472a4cd",
       "role": "arena"
     },
     {
@@ -194,6 +194,7 @@
     "relation_present_gap": "relation_present 0 道。原因：79 条领域关系无公开逐条来源 URL，无法满足 EWPR 条件 2。留待 M2 做逐关系来源映射。",
     "as_of_kept_2026_11_26": "as_of 保持 2026-11-26：5 道新案例证据 published_at 均 <= 2026-11-26；原有 100 道案例 as_of 均为 2026-11-26，改 as_of 会使留出集全 INVALID 且留出集文件不可触碰；快照冻结日期为 2026-11-27（容量地图 124 条、arena 重建后 124 条），冻结日期见报告，不与 as_of 混淆。",
     "m2_step2": "M2 第二步：补 5 道 arena_node 案例（EWPR-D-071..075），arena 重建 119→124，预期先 FAIL 后 PASS。Vnet 证据用经济参考网链接（Gu 2026-11-27 定为第二来源）。",
-    "m3_round1": "M3 第 1 轮（2026-11-30）：容量地图 130 条、arena 124 条，落后 6 条；补 4 道 arena_node 案例（EWPR-D-076..079，证据 published_at 均 <= 2026-11-26）。另 2 条（bloomberg-blackwell-shanghai-loan-filings、study-times-compute-oversupply-warning）证据仅 2026-11-27，晚于 as_of 2026-11-26，本轮不补案例，待 as_of 机制定夺。as_of 保持 2026-11-26（留出集不可触碰，改 as_of 会使留出集全 INVALID）。快照冻结日 2026-11-30。"
+    "m3_round1": "M3 第 1 轮（2026-11-30）：容量地图 130 条、arena 124 条，落后 6 条；补 4 道 arena_node 案例（EWPR-D-076..079，证据 published_at 均 <= 2026-11-26）。另 2 条（bloomberg-blackwell-shanghai-loan-filings、study-times-compute-oversupply-warning）证据仅 2026-11-27，晚于 as_of 2026-11-26，本轮不补案例，待 as_of 机制定夺。as_of 保持 2026-11-26（留出集不可触碰，改 as_of 会使留出集全 INVALID）。快照冻结日 2026-11-30。",
+    "m3_round2": "M3 第 2 轮（2026-12-01）：容量地图 134 条（主表 130 + 观察区 4）、arena 130 条，落后 4 条；补 1 道 arena_node 案例（EWPR-D-080，证据 published_at 2026-11-19 ≤ as_of 2026-11-26）。另 3 条不补案例：huawei-ascend-950-cloud-global-launch 与 yuxi-intelligent-computing-center 证据均晚于 as_of 2026-11-26，w-bytedance-victoria-15bn 无来源（观察区单源传闻）。as_of 保持 2026-11-26（留出集不可触碰，改 as_of 会使留出集全 INVALID）。快照冻结日 2026-12-01。"
   }
 }
