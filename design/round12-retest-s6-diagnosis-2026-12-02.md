@@ -126,6 +126,6 @@ Sacks 反驳 Amodei（2026-11-30）经 Gu 确认为第 4 道 speed_limit 待定�
 - 可推性筛查：`design/round12-retest-s6-predictability-2026-12-02.md`。
 - 构建与核验脚本：`build_testset_round12_s6.py`、`check_r12_s6_questions.py`（核验 OVERALL ALL PASS）。
 - 审计：`design/round12-retest-s6-audit-2026-12-02.md`。
-- 博客：诊断结论文章（链接见主代理汇报）。
+- 博客：诊断结论文章 https://anan421.github.io/ai-arena-log/round/2026/12/02/round12-retest-screening-no-run.html（已核验 200，提交 456cfa9）。
 - 来源：协议 `~/workspace/verification/design/phase4-control-experiment-protocol-2026-11-25.md`；基线定义 `~/workspace/verification/design/baseline-definition.md`；第 10 轮报告 `~/workspace/verification-v1-round10/design/round10-vision10-report.md`；第 11 轮报告 `~/workspace/verification-v1-round11/design/round11-vision11-report.md`；第 16 轮诊断 `~/workspace/verification/design/round16-diagnosis-2026-11-26.md`；判定修复 `~/workspace/verification/design/round16-verdict-from-fix/round16-verdict-from-fix-2026-11-26.md`；skill `~/workspace/custom-skills/local_prediction_experiments/SKILL.md`。
 - 工作分支：`loop/vision-1-round12-retest`（底本第 16 轮分支 097d277）。main 未动，未推送。S6 监控文件（s6-pending-pool.json、scripts/s6_monitor.py）与未跟踪的 rebuild_monthly_report.json 原样未动。成本 0。
