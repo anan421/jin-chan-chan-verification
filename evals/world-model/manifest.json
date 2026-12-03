@@ -11,7 +11,7 @@
   {
    "path": "../goals/ai/hidden_files/capacity-map/dataset.json",
    "file": "../goals/ai/hidden_files/capacity-map/dataset.json",
-   "sha256": "636f51426f7e33bb5279a6aa3062290c266842261bcb308cf9eba3b8973ae8f8",
+   "sha256": "d5ca9aa1b196e50013c04869ddcab455405203d0260976bb2cec7579cd9ced85",
    "role": "capacity_map"
   },
   {
@@ -29,7 +29,7 @@
   {
    "path": "../ai-arena/data/arena-data.json",
    "file": "../ai-arena/data/arena-data.json",
-   "sha256": "f9d7fc40895c12ee45959bc432780a95b7228dfd5d27a8efb612cbe5cb3a4cd4",
+   "sha256": "caf9239194f67887048f93efca4482cfb0e924ff2d5f2718e46284a6919579e4",
    "role": "arena"
   },
   {
@@ -196,6 +196,7 @@
   "m2_step2": "M2 第二步：补 5 道 arena_node 案例（EWPR-D-071..075），arena 重建 119→124，预期先 FAIL 后 PASS。Vnet 证据用经济参考网链接（Gu 2026-11-27 定为第二来源）。",
   "m3_round1": "M3 第 1 轮（2026-11-30）：容量地图 130 条、arena 124 条，落后 6 条；补 4 道 arena_node 案例（EWPR-D-076..079，证据 published_at 均 <= 2026-11-26）。另 2 条（bloomberg-blackwell-shanghai-loan-filings、study-times-compute-oversupply-warning）证据仅 2026-11-27，晚于 as_of 2026-11-26，本轮不补案例，待 as_of 机制定夺。as_of 保持 2026-11-26（留出集不可触碰，改 as_of 会使留出集全 INVALID）。快照冻结日 2026-11-30。",
   "m3_round2": "M3 第 2 轮（2026-12-01）：容量地图 134 条（主表 130 + 观察区 4）、arena 130 条，落后 4 条；补 1 道 arena_node 案例（EWPR-D-080，证据 published_at 2026-11-19 ≤ as_of 2026-11-26）。另 3 条不补案例：huawei-ascend-950-cloud-global-launch 与 yuxi-intelligent-computing-center 证据均晚于 as_of 2026-11-26，w-bytedance-victoria-15bn 无来源（观察区单源传闻）。as_of 保持 2026-11-26（留出集不可触碰，改 as_of 会使留出集全 INVALID）。快照冻结日 2026-12-01。",
-  "m3_round3": "M3 第 3 轮（2026-12-02）：容量地图 137 条（主表 133 + 观察区 4）、arena 134 条，落后 3 条，均为 12-02 早间追踪新增的 enforcement 条目（nyt-nvidia-megaspeed-800m-blocklist、reuters-megaspeed-13.3b-contracts、ft-nscale-3b-china-leases），证据 published_at 均为 2026-12-01，晚于 as_of 2026-11-26，本轮不补开发集案例，待 as_of 机制定夺。arena 重建 134→137，三条均进 ungeolocated；另 congress-chip-bills-ndaa 仅上游追加 2 条来源（12-02 追踪），非重建改动。as_of 保持 2026-11-26（留出集不可触碰，改 as_of 会使留出集全 INVALID）。快照冻结日 2026-12-02。本轮另按 M3-SCHEDULE.md 第 6 节做异常处理演练（/tmp 一次性镜像，见 m3-drill-2026-12-02.md），与真实轮次分开记录。"
+  "m3_round3": "M3 第 3 轮（2026-12-02）：容量地图 137 条（主表 133 + 观察区 4）、arena 134 条，落后 3 条，均为 12-02 早间追踪新增的 enforcement 条目（nyt-nvidia-megaspeed-800m-blocklist、reuters-megaspeed-13.3b-contracts、ft-nscale-3b-china-leases），证据 published_at 均为 2026-12-01，晚于 as_of 2026-11-26，本轮不补开发集案例，待 as_of 机制定夺。arena 重建 134→137，三条均进 ungeolocated；另 congress-chip-bills-ndaa 仅上游追加 2 条来源（12-02 追踪），非重建改动。as_of 保持 2026-11-26（留出集不可触碰，改 as_of 会使留出集全 INVALID）。快照冻结日 2026-12-02。本轮另按 M3-SCHEDULE.md 第 6 节做异常处理演练（/tmp 一次性镜像，见 m3-drill-2026-12-02.md），与真实轮次分开记录。" ,
+  "m3_round4": "M3 第 4 轮（2026-12-03）：容量地图 142 条（主表 138 + 观察区 4）、arena 137 条，落后 5 条，均为 12-03 早间追踪新增条目（deepseek-deepinfer-ascend-950dt，证据 2026-12-01；doj-subpoenas-nvidia-megaspeed-supermicro、huang-house-testimony-admits-diversion、teter-testimony-contradicts-huang、reuters-bat-budget-shift-domestic-chips，证据均为 2026-12-02），全部晚于 as_of 2026-11-26，本轮不补开发集案例，待 as_of 机制定夺。arena 重建 137→142，五条均进 ungeolocated，无其他改动。as_of 保持 2026-11-26（留出集不可触碰，改 as_of 会使留出集全 INVALID）。快照冻结日 2026-12-03。"
  }
 }
